@@ -13,6 +13,7 @@
     st.textContent = [
       '.page .item .wpbtn{flex:0 0 100%;width:100%;min-height:44px;margin-top:2px}',
       '.wp-out{flex:0 0 100%;min-width:0}',
+      '.page .item>.wp-badge,.page .item>.wp-out{flex:0 0 100%;width:100%;max-width:100%;min-width:0}',
       '.wp-load{display:flex;align-items:center;gap:10px;padding:12px 2px;color:var(--mute);font-size:14px}',
       '.wp-spin{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--accent);animation:wpspin .8s linear infinite}',
       '@keyframes wpspin{to{transform:rotate(360deg)}}',
