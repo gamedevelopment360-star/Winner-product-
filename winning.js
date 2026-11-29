@@ -243,7 +243,7 @@ async function analyse(q, hint) {
   let sell = g ? saneSell(g.sell, cost) : null;
   const sellWhy = sell ? clean(g.sellWhy, 120) : '';
   if (!sell && cost) sell = suggestPrice(cost);
-  const profit = sell && cost ? calcProfit(sell, cost) : null;
+  const profit = sell && cost ? calcProfit(sell, cost, hint.ship, hint.adsPct) : null;
 
   // demand
   // real supplier numbers (lifetime orders, rating) when the card has them: 10 orders = 0, about 5000 orders = 100
@@ -300,7 +300,7 @@ async function analyse(q, hint) {
 
   return {
     product: q, image, supplier, sell, sellWhy, profit,
-    defaults: { shipping: EST_SHIPPING, feePct: FEE_PCT, feeFixed: FEE_FIXED, adsPct: ADS_PCT },
+    defaults: { shipping: hint.ship != null ? hint.ship : EST_SHIPPING, feePct: FEE_PCT, feeFixed: FEE_FIXED, adsPct: hint.adsPct != null ? hint.adsPct : ADS_PCT },
     demand, competition: { level, why: compWhy }, trend, ads,
     description: g && g.description ? {
       headline: clean(g.headline, 90) || q,
@@ -326,7 +326,11 @@ module.exports = function registerWinning(app) {
     const rating = parseFloat(req.query.rating);
     if (sold >= 0 && sold < 1e9) hint.sold = Math.round(sold);
     if (rating > 0 && rating <= 5) hint.rating = rating;
-    const key = 'win2:' + q.toLowerCase() + ':' + (hint.cost || '') + ':' + (hint.sold == null ? '' : hint.sold);
+    // the seller's own numbers from Settings (optional)
+    const shipQ = parseFloat(req.query.ship), adsQ = parseFloat(req.query.adspct);
+    if (shipQ >= 0 && shipQ <= 500) hint.ship = round2(shipQ);
+    if (adsQ >= 0 && adsQ <= 90) hint.adsPct = round2(adsQ);
+    const key = 'win2:' + q.toLowerCase() + ':' + (hint.cost || '') + ':' + (hint.sold == null ? '' : hint.sold) + ':' + (hint.ship == null ? '' : hint.ship) + ':' + (hint.adsPct == null ? '' : hint.adsPct);
     try {
       const hit = await getCache(key);
       if (hit) return res.json(hit);
