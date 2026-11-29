@@ -3,7 +3,7 @@
 // Render > Environment:
 //   SQUAD_SECRET_KEY   your Squad secret key (sandbox key while testing). Never put it in GitHub.
 //   SQUAD_BASE         optional. Sandbox (default): https://sandbox-api-d.squadco.com   Live: https://api-d.squadco.com
-//   SQUAD_AMOUNT       optional price per 30 days in normal units, default 30
+//   SQUAD_AMOUNT       optional price per 30 days in normal units, default 40
 //   SQUAD_CURRENCY     optional, default USD (use NGN if your Squad account charges in naira)
 //   REQUIRE_PAYMENT    set to true to lock the app until a person has paid
 //   ADMIN_EMAILS       your own Google email(s), comma separated. They never need to pay.
@@ -15,7 +15,7 @@ const db = require('./db');
 module.exports = function (app) {
   const KEY = (process.env.SQUAD_SECRET_KEY || '').trim();
   const BASE = (process.env.SQUAD_BASE || 'https://sandbox-api-d.squadco.com').replace(/\/+$/, '');
-  const AMOUNT = Number(process.env.SQUAD_AMOUNT || 30);
+  const AMOUNT = Number(process.env.SQUAD_AMOUNT || 40);
   const CURRENCY = (process.env.SQUAD_CURRENCY || 'USD').toUpperCase();
   const PAYWALL = process.env.REQUIRE_PAYMENT === 'true';
   const ADMINS = (process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
