@@ -341,10 +341,16 @@ body .idtoast span.idtx{font-size:12px}
   <div class="row" style="margin-top:10px"><button class="btn alt" id="setLogout">Log out</button></div>
  </div>
  <div class="card" style="margin-top:12px">
-  <b>Check my history</b>
-  <div class="meta">Shows whether you are signed in and what has been saved.</div>
-  <div class="row" style="margin-top:10px"><button class="btn alt" id="chk">Check my history</button></div>
-  <pre id="chkOut" class="meta" style="white-space:pre-wrap;margin:0"></pre>
+  <b>Plan</b>
+  <div class="meta" id="setPlan">-</div>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <b>Profit defaults</b>
+  <div class="meta">These numbers start every Winning analysis, so your profit is worked out with your own costs.</div>
+  <label for="dShip">Shipping per sale ($)</label><input id="dShip" type="number" step="0.01" min="0" inputmode="decimal" placeholder="4.00">
+  <label for="dAdsPct">Ads per sale (% of the selling price)</label><input id="dAdsPct" type="number" step="1" min="0" max="90" inputmode="decimal" placeholder="20">
+  <div class="row" style="margin-top:12px"><button class="btn" id="setSave" type="button">Save</button><button class="btn alt" id="setReset" type="button">Reset</button></div>
+  <div class="meta" id="setMsg">Saved on this device only.</div>
  </div>
 </section>
 
@@ -566,14 +572,28 @@ $('#vGo').onclick = async () => {
   } catch (e) { el.className = 'msg err'; el.textContent = e.message; }
 };
 
-// settings: check my history
-$('#chk').onclick = async () => {
-  const out = $('#chkOut'); let t = ''; out.textContent = 'Checking...';
-  try { const m = await (await fetch('/api/auth/me')).json(); t += 'Signed in: ' + (m.loggedIn ? m.email : 'NO') + '\n'; } catch (e) { t += 'Sign-in check failed\n'; }
-  try { const r = await fetch('/api/searches?limit=5'); const j = await r.json(); t += 'Saved on server (' + r.status + '): ' + JSON.stringify((j.results || []).map((x) => x.query || x)) + '\n'; } catch (e) { t += 'Server history failed: ' + e.message + '\n'; }
-  t += 'Saved on this phone: ' + JSON.stringify(localHist().slice(0, 5));
-  out.textContent = t;
+// settings: profit defaults are kept on this device and used by every Winning analysis
+function loadPrefs() { try { return JSON.parse(localStorage.getItem('wf_prefs')) || {}; } catch (e) { return {}; } }
+function showPrefs() {
+  const p = loadPrefs();
+  $('#dShip').value = p.ship != null ? p.ship : '';
+  $('#dAdsPct').value = p.adsPct != null ? p.adsPct : '';
+}
+$('#setSave').onclick = () => {
+  const ship = parseFloat($('#dShip').value), ads = parseFloat($('#dAdsPct').value);
+  if ((!isNaN(ship) && (ship < 0 || ship > 500)) || (!isNaN(ads) && (ads < 0 || ads > 90))) { $('#setMsg').textContent = 'Shipping must be 0 to 500, and ads 0 to 90 percent.'; return; }
+  const out = {};
+  if (!isNaN(ship)) out.ship = ship;
+  if (!isNaN(ads)) out.adsPct = ads;
+  try { localStorage.setItem('wf_prefs', JSON.stringify(out)); } catch (e) {}
+  $('#setMsg').textContent = 'Saved. New analyses will use these numbers.';
 };
+$('#setReset').onclick = () => {
+  try { localStorage.removeItem('wf_prefs'); } catch (e) {}
+  showPrefs();
+  $('#setMsg').textContent = 'Back to the standard numbers ($4 shipping, 20% ads).';
+};
+showPrefs();
 
 // accounts and subscription (same routes as your old page)
 let me = { billing: false, subscribed: true }, started = false;
@@ -590,7 +610,7 @@ function switchOwner() {
   const mine = String(me.email).toLowerCase();
   try {
     if (localStorage.getItem('wf_owner') === mine) return false;
-    ['wf_saved_videos', 'wf_videos', 'wf_hist', 'wf_notifs'].forEach((k) => localStorage.removeItem(k));
+    ['wf_saved_videos', 'wf_videos', 'wf_hist', 'wf_notifs', 'wf_prefs'].forEach((k) => localStorage.removeItem(k));
     localStorage.setItem('wf_owner', mine);
   } catch (e) { return false; }
   return true;
@@ -604,9 +624,10 @@ function renderAccount() {
   $('#gate').hidden = !locked;
   $('#authbox').hidden = !(me.billing && !me.loggedIn);
   $('#subbox').hidden = !(me.billing && me.loggedIn && !me.subscribed);
-  if (me.billing) $('#priceText').textContent = (me.price || '$30 per month') + '. One payment gives you 30 days of full access.';
+  if (me.billing) $('#priceText').textContent = (me.price || '$40 per month') + '. One payment gives you 30 days of full access.';
   $('#setAcct').textContent = me.loggedIn ? ((me.name ? me.name + ' · ' : '') + me.email) : 'Not signed in';
   $('#setLogout').hidden = !me.loggedIn;
+  $('#setPlan').textContent = !me.loggedIn ? '-' : !me.billing ? 'Free access' : me.admin ? 'Admin · full access' : me.subscribed ? 'Active · ' + (me.price || '$40 per month') : 'Not active';
   const a = $('#acct');
   if (me.loggedIn) {
     a.hidden = false;
@@ -680,6 +701,6 @@ $('#acct').onclick = (e) => {
 })();
 </script>
 <script src="/identify-ui.js?v=7"></script>
-<script src="/winning-ui.js?v=11"></script>
+<script src="/winning-ui.js?v=12"></script>
 </body>
 </html>
