@@ -381,6 +381,15 @@
     var m = a ? ID_RE.exec(a.getAttribute('href') || '') : null;
     return m ? m[1] : '';
   }
+  // the seller's profit numbers from Settings (saved on this device)
+  function prefQs() {
+    var p = {};
+    try { p = JSON.parse(localStorage.getItem('wf_prefs')) || {}; } catch (e) {}
+    var q = '';
+    if (p.ship != null && isFinite(p.ship)) q += '&ship=' + encodeURIComponent(p.ship);
+    if (p.adsPct != null && isFinite(p.adsPct)) q += '&adspct=' + encodeURIComponent(p.adsPct);
+    return q;
+  }
   function getJson(url) {
     // give up after 70 seconds so a stuck request never leaves "Analysing…" on the screen forever
     var ctl = window.AbortController ? new AbortController() : null;
@@ -478,6 +487,7 @@
         row.st.textContent = 'Analysing…';
         var p = row.p;
         var qs = 'q=' + encodeURIComponent(p.product);
+        qs += prefQs();
         if (p.direct && Number(p.cost) > 0 && p.aliUrl) qs += '&cost=' + encodeURIComponent(p.cost) + '&url=' + encodeURIComponent(p.aliUrl);
         return getJson(API + '?' + qs).then(function (r) {
           if (r.error || !r.product) { row.st.textContent = 'Failed · tap to retry'; return; }
@@ -589,6 +599,7 @@
       ld.appendChild(el('div', '', 'Checking demand, competition and price… this can take up to 40 seconds.'));
       out.appendChild(ld);
       var qs = 'q=' + encodeURIComponent(info.name);
+      qs += prefQs();
       if (info.cost && info.url) qs += '&cost=' + encodeURIComponent(info.cost) + '&url=' + encodeURIComponent(info.url) + (info.image ? '&image=' + encodeURIComponent(info.image) : '');
       if (info.sold) qs += '&sold=' + encodeURIComponent(info.sold);
       if (info.rating) qs += '&rating=' + encodeURIComponent(info.rating);
