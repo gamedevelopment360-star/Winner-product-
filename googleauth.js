@@ -41,7 +41,7 @@ module.exports = function (app) {
   // Tell the rest of the server who is asking (req.userEmail), so data stays per person.
   app.use((req, res, next) => {
     const s = getSession(req);
-    if (s && s.email) req.userEmail = String(s.email).toLowerCase();
+    if (s && s.email) { req.userEmail = String(s.email).toLowerCase(); req.userName = String(s.name || ''); }
     next();
   });
 

@@ -43,7 +43,17 @@ const page = (f) => (req, res) =>
   res.sendFile(path.join(site, f), { headers: { 'Cache-Control': 'no-cache' } }, (e) => {
     if (e) { console.error('Could not send ' + f + ': ' + e.message); if (!res.headersSent) res.status(500).send('Page not found: ' + f); }
   });
-app.get('/', page('landing.html'));
+// Like big shops do: the server already knows who is signed in, so it writes that into the page before sending it.
+// The header then shows the right name (or the Open app button) from the very first paint, with no flash.
+app.get('/', (req, res) => {
+  fs.readFile(path.join(site, 'landing.html'), 'utf8', (e, html) => {
+    if (e) { console.error('Could not send landing.html: ' + e.message); return res.status(500).send('Page not found: landing.html'); }
+    const who = req.userEmail ? { name: req.userName || req.userEmail } : null;
+    const tag = '<script>window.__wfWho=' + JSON.stringify(who).replace(/</g, '\\u003c') + ';</script>';
+    res.set('Cache-Control', 'no-store');
+    res.type('html').send(html.replace('</head>', tag + '</head>'));
+  });
+});
 app.get('/app', page('index.html'));
 // One-time cleanup. Works ONLY while RESET_KEY is set on Render: delete that setting afterwards.
 app.get('/admin/wipe', async (req, res) => {
