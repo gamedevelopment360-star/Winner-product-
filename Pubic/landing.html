@@ -60,6 +60,31 @@ footer a:hover{color:var(--text)}
  <a class="logo" href="#top">Winner <i>Finder</i></a>
  <nav><a class="h" href="#features">Features</a><a class="h" href="#pricing">Pricing</a><a class="h" href="#why">Why us</a><a class="btn" id="openApp" style="padding:8px 14px;margin-left:16px;color:#06210f" href="/login.html" hidden>Open app</a><a class="who" id="who" href="/app" hidden><span class="av" id="av"></span><span class="nm" id="nm"></span></a></nav>
 </div></header>
+<script>
+// Show the last signed-in name straight away (the real check below corrects it if it changed).
+(function () {
+  try {
+    if (typeof window.__wfWho !== 'undefined') { // written into the page by the server
+      var w = window.__wfWho;
+      if (w && w.name) {
+        document.getElementById('av').textContent = String(w.name).charAt(0).toUpperCase();
+        document.getElementById('nm').textContent = w.name;
+        document.getElementById('who').hidden = false;
+        try { localStorage.setItem('wf_who', w.name); } catch (e1) {}
+      } else {
+        document.getElementById('openApp').hidden = false;
+        try { localStorage.removeItem('wf_who'); } catch (e2) {}
+      }
+      return;
+    }
+    var n = localStorage.getItem('wf_who');
+    if (!n) return;
+    document.getElementById('av').textContent = n.charAt(0).toUpperCase();
+    document.getElementById('nm').textContent = n;
+    document.getElementById('who').hidden = false;
+  } catch (e) {}
+})();
+</script>
 
 <section class="hero" id="top"><div class="wrap">
  <div>
@@ -181,8 +206,16 @@ footer a:hover{color:var(--text)}
   function finish(j) {
     if (done) return;
     done = true;
-    if (!j || !j.loggedIn) { document.getElementById('openApp').hidden = false; return; }
+    if (!j || !j.loggedIn) {
+      if (j) { // the server says nobody is signed in: forget the saved name
+        try { localStorage.removeItem('wf_who'); } catch (e) {}
+        document.getElementById('who').hidden = true;
+      }
+      if (document.getElementById('who').hidden) document.getElementById('openApp').hidden = false;
+      return;
+    }
     var name = String(j.name || j.email || '').trim() || 'Account';
+    try { localStorage.setItem('wf_who', name); } catch (e) {}
     document.getElementById('av').textContent = name.charAt(0).toUpperCase();
     document.getElementById('nm').textContent = name;
     document.getElementById('who').hidden = false;
@@ -190,10 +223,11 @@ footer a:hover{color:var(--text)}
     out.hidden = false;
     out.addEventListener('click', function (e) {
       e.preventDefault();
+      try { localStorage.removeItem('wf_who'); } catch (e2) {}
       fetch('/api/auth/logout', { method: 'POST' }).finally(function () { location.reload(); });
     });
   }
-  setTimeout(function () { finish(null); }, 8000); // if the check is very slow, show the Open app button
+  setTimeout(function () { if (document.getElementById('who').hidden) finish(null); }, 8000); // if the check is very slow, show the Open app button
   fetch('/api/auth/me').then(function (r) { return r.ok ? r.json() : {}; }).then(finish).catch(function () { finish(null); });
 })();
 </script>
