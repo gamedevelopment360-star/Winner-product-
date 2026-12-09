@@ -445,7 +445,18 @@ module.exports = function registerViral(app) {
       if (req.userEmail && db && typeof db.saveVideos === 'function' && out.length) {
         db.saveVideos(req.userEmail, out).catch((e) => console.error('video save failed:', e.message || e));
       }
-      res.json({ videos: out, minViews: d.minViews, days: d.days, note: d.note || '' });
+      // Also show the videos this person saved before (with enough views), so saved product videos stay on this page.
+      let all = out;
+      if (req.userEmail && db && typeof db.listVideos === 'function') {
+        try {
+          const saved = await db.listVideos(req.userEmail, 200);
+          const have = new Set(out.map((v) => v.id));
+          const minV = d.minViews || 0;
+          const older = saved.filter((v) => v && v.id && !have.has(v.id) && Number(v.views) >= minV && v.product);
+          all = out.concat(older).slice(0, 100);
+        } catch (e) { console.error('saved videos merge failed:', e.message || e); }
+      }
+      res.json({ videos: all, minViews: d.minViews, days: d.days, note: d.note || '' });
     } catch (e) {
       console.error('viral videos failed:', e.message || e);
       res.status(e.status || 502).json({ error: e.message || 'Could not reach YouTube.' });
