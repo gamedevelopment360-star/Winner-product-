@@ -146,15 +146,35 @@ module.exports = function (app) {
   // The "Manage billing" button: payments are monthly and manual, so there is nothing to manage.
   app.post('/api/billing/portal', (req, res) => res.json({ url: '/app' }));
 
-  // Lock the data until paid (only when REQUIRE_PAYMENT=true).
+  // Lock the app until paid (only when REQUIRE_PAYMENT=true).
+  // Not paid: the video lists still show, but the product name and score are hidden,
+  // and every action (Identify product, Winning analysis, Positive comments, ...) says "Please activate your subscription."
   if (PAYWALL) {
+    const LIST_HIDDEN = ['/api/research/my-videos', '/api/research/youtube-viral', '/api/research/youtube-trending']; // shown without product name and score
+    const ALWAYS_OPEN = ['/api/saved', '/api/searches'];                                                            // the person's own saved items
+    const HIDE = new Set(['product', 'confirmed', 'score', 'potential', 'analysis', 'winning', 'aliUrl', 'verdict', 'why']);
+    const strip = (o) => {
+      if (Array.isArray(o)) return o.map(strip);
+      if (o && typeof o === 'object') {
+        const c = {};
+        for (const k of Object.keys(o)) if (!HIDE.has(k)) c[k] = strip(o[k]);
+        return c;
+      }
+      return o;
+    };
     app.use(async (req, res, next) => {
       const p = req.path;
       if (!p.startsWith('/api/') || p.startsWith('/api/auth/') || p.startsWith('/api/billing/') || p === '/api/version') return next();
       if (!req.userEmail) return res.status(401).json({ error: 'Please sign in with Google.' });
       const st = await status(req.userEmail);
       if (st.subscribed) return next();
-      res.status(402).json({ error: 'Your access has ended. Subscribe to continue.' });
+      if (ALWAYS_OPEN.includes(p)) return next();
+      if (LIST_HIDDEN.includes(p)) {
+        const send = res.json.bind(res);
+        res.json = (body) => send(strip(body));
+        return next();
+      }
+      res.status(402).json({ error: 'Please activate your subscription.' });
     });
   }
 };
