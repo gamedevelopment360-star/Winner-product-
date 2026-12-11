@@ -404,7 +404,7 @@ document.addEventListener('click', async (e) => {
   b.disabled = true; out.textContent = 'Asking AI…';
   try {
     const j = await api('/api/research/problem?name=' + encodeURIComponent(b.dataset.name));
-    out.textContent = j.score == null ? 'Not enough data' : 'Problem-solving (AI) ' + j.score + '/10';
+    out.textContent = j.score == null ? 'Not enough data' : 'Problem-solving ' + j.score + '/10';
   } catch (err) { out.textContent = err.message || 'Failed'; }
   b.disabled = false;
 });
@@ -429,10 +429,12 @@ function proLine(p) {
     pts += v; max += 5; got.push('supplier ' + Math.round(v * 10) / 10 + '/5');
   }
   if (!max) return '<div class="meta">Pro score: Not enough data</div>';
+  if (max < 40) return '<div class="meta">Pro score: not enough data · ' + got.join(' · ') + '</div><div class="meta">Only ' + max + ' of 100 points known, so no total score. Selling price is assumed.</div>' +
+    '<div class="meta pso-box"><button class="chip pso" type="button" data-name="' + esc(p.name || '') + '">Problem-solving</button> <span class="pso-out"></span></div>';
   const sc = Math.round(pts / max * 100);
   return '<div class="meta">Pro score <span class="score">' + sc + '/100</span> · ' + got.join(' · ') +
-    '</div><div class="meta">Based on ' + max + ' of 100 points. Not enough data: competition, trend growth, advertising, market. Selling price is assumed.</div>' +
-    '<div class="meta pso-box"><button class="chip pso" type="button" data-name="' + esc(p.name || '') + '">Problem-solving (AI opinion)</button> <span class="pso-out"></span></div>';
+    '</div><div class="meta">Based on ' + max + ' of 100 points. Selling price is assumed.</div>' +
+    '<div class="meta pso-box"><button class="chip pso" type="button" data-name="' + esc(p.name || '') + '">Problem-solving</button> <span class="pso-out"></span></div>';
 }
 function product(p) {
   const bits = [];
@@ -589,9 +591,12 @@ function scoreLine(v) {
   const max = 20 + (mom != null ? 15 : 0);
   const pts = demand + (mom != null ? mom : 0);
   const sc = Math.round(pts / max * 100);
+  const aiName = v.product ? String(v.product).split(',')[0] : String(v.title || '').replace(/#\S+/g, '').trim();
+  const ai = aiName ? '<div class="meta pso-box"><button class="chip pso" type="button" data-name="' + esc(aiName) + '">Problem-solving</button> <span class="pso-out"></span></div>' : '';
+  if (mom == null) return '<div class="meta">Score: not enough data · demand ' + Math.round(demand) + '/20</div>' + ai;
   return '<div class="meta">Score <span class="score">' + sc + '/100</span> · demand ' + Math.round(demand) + '/20' +
-    (mom != null ? ' · momentum ' + Math.round(mom) + '/15' : '') +
-    ' · other factors: not enough data</div>';
+    ' · momentum ' + Math.round(mom) + '/15' +
+    '</div>' + ai;
 }
 function videos(el, vids) {
   el.className = vids && vids.length ? '' : 'msg';
