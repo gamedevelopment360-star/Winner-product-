@@ -152,7 +152,7 @@ module.exports = function (app) {
   if (PAYWALL) {
     const LIST_HIDDEN = ['/api/research/my-videos', '/api/research/youtube-viral', '/api/research/youtube-trending']; // shown without product name and score
     const ALWAYS_OPEN = ['/api/saved', '/api/searches'];                                                            // the person's own saved items
-    const HIDE = new Set(['product', 'confirmed', 'score', 'potential', 'analysis', 'winning', 'aliUrl', 'verdict', 'why']);
+    const HIDE = new Set(['product', 'confirmed', 'potential', 'analysis', 'winning', 'aliUrl', 'verdict', 'why']);
     const strip = (o) => {
       if (Array.isArray(o)) return o.map(strip);
       if (o && typeof o === 'object') {
