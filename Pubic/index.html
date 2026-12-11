@@ -397,6 +397,43 @@ document.addEventListener('click', (e) => {
   copyText(b.dataset.url).then(() => flash(b, 'Copied', 'Copy link')).catch(() => flash(b, 'Copy failed', 'Copy link'));
 });
 const picked = new Map(); // product id -> supplier link, for the products the user ticked
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest && e.target.closest('.pso');
+  if (!b) return;
+  const out = b.parentNode.querySelector('.pso-out');
+  b.disabled = true; out.textContent = 'Asking AI…';
+  try {
+    const j = await api('/api/research/problem?name=' + encodeURIComponent(b.dataset.name));
+    out.textContent = j.score == null ? 'Not enough data' : 'Problem-solving (AI) ' + j.score + '/10';
+  } catch (err) { out.textContent = err.message || 'Failed'; }
+  b.disabled = false;
+});
+// Product score from real AliExpress data only (cost, orders sold, star rating). Missing factors are listed, never guessed.
+function proLine(p) {
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const cost = Number(p.cost), sell = Number(p.suggestedPrice);
+  const sold = p.sold == null ? null : Number(p.sold);
+  const rating = p.rating == null ? null : Number(p.rating);
+  const got = []; let pts = 0, max = 0;
+  if (cost > 0 && sell > 0) {
+    const margin = (sell - cost - 4 - (sell * 0.029 + 0.3)) / sell;
+    const v = 20 * clamp((margin - 0.2) / 0.4);
+    pts += v; max += 20; got.push('profit ' + Math.round(v) + '/20');
+  }
+  if (sold != null && isFinite(sold)) {
+    const v = 20 * (sold >= 5000 ? 1 : sold >= 1000 ? 0.8 : sold >= 200 ? 0.6 : sold >= 50 ? 0.4 : sold >= 10 ? 0.2 : 0.06);
+    pts += v; max += 20; got.push('demand ' + Math.round(v) + '/20');
+  }
+  if (rating != null && isFinite(rating)) {
+    const v = 5 * (rating >= 4.7 ? 1 : rating >= 4.5 ? 0.8 : rating >= 4.2 ? 0.48 : rating >= 4.0 ? 0.24 : 0);
+    pts += v; max += 5; got.push('supplier ' + Math.round(v * 10) / 10 + '/5');
+  }
+  if (!max) return '<div class="meta">Pro score: Not enough data</div>';
+  const sc = Math.round(pts / max * 100);
+  return '<div class="meta">Pro score <span class="score">' + sc + '/100</span> · ' + got.join(' · ') +
+    '</div><div class="meta">Based on ' + max + ' of 100 points. Not enough data: competition, trend growth, advertising, market. Selling price is assumed.</div>' +
+    '<div class="meta pso-box"><button class="chip pso" type="button" data-name="' + esc(p.name || '') + '">Problem-solving (AI opinion)</button> <span class="pso-out"></span></div>';
+}
 function product(p) {
   const bits = [];
   if (p.cost != null) bits.push('Cost $' + Number(p.cost).toFixed(2));
@@ -409,6 +446,7 @@ function product(p) {
     '<div class="meta"><span class="badge">' + esc((p.source || 'cj').toUpperCase()) + '</span>' +
     (p.score != null ? 'Score <span class="score">' + esc(p.score) + '</span> · ' : '') + bits.join(' · ') + '</div>' +
     (p.competition ? '<div class="meta">Competition: ' + esc(typeof p.competition === 'object' ? (p.competition.label || p.competition.level || '') : p.competition) + '</div>' : '') +
+    proLine(p) +
     '<button class="chip cp" data-url="' + esc(productUrl(p)) + '">Copy link</button>' +
     '</div></div>';
 }
