@@ -249,6 +249,34 @@ body .idtoast span.idtx{font-size:12px}
 .iddet{margin-top:6px}
 .iddet summary{cursor:pointer;color:var(--mute);font-size:12px;list-style-position:inside}
 .iddet small{display:block;margin-top:4px;max-height:7em;overflow:auto}
+
+/* ===== Problem-solving: button + result card (professional layer) ===== */
+.page .pso-box{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:10px;min-width:0}
+.page .pso-box .pso{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid rgba(46,204,113,.45);background:rgba(46,204,113,.08);color:var(--accent);font-family:inherit;font-size:14px;font-weight:600;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+.page .pso-box .pso::before{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'/%3E%3C/svg%3E") center/contain no-repeat}
+.page .pso-box .pso:active{transform:translateY(1px)}
+.page .pso-box .pso:disabled{opacity:.6;cursor:progress}
+.pso-out{display:block;min-width:0}
+.pso-out:empty{display:none}
+.psc{--c:var(--mute);display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--c);border-radius:12px;background:#12161d;color:var(--text)}
+.psc.hi{--c:#2ecc71}.psc.mid{--c:#f1c40f}.psc.lo{--c:#ff7a59}.psc.na{--c:#6b7385}.psc.bad{--c:var(--bad)}
+.psc.one{grid-template-columns:1fr}
+.psc-n{grid-row:1/3;font-size:28px;font-weight:800;line-height:1;color:var(--c);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.psc-n small{font-size:13px;font-weight:600;color:var(--mute);letter-spacing:0}
+.psc-t{font-size:14px;font-weight:700;line-height:1.3}
+.psc-bar{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.psc-bar i{height:6px;border-radius:3px;background:#2a2f3a}
+.psc-bar i.on{background:var(--c)}
+.psc-r{grid-column:1/-1;margin:2px 0 0;font-size:13px;line-height:1.5;color:var(--mute);overflow-wrap:anywhere}
+.psc-f{grid-column:1/-1;font-size:11px;line-height:1.4;color:#6b7385}
+.psc-ld{display:flex;align-items:center;gap:10px;padding:4px 2px;font-size:13px;color:var(--mute)}
+.psc-sp{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid #2a2f3a;border-top-color:var(--accent);animation:ldturn .9s linear infinite}
+@media(hover:hover){.page .pso-box .pso:hover:not(:disabled){background:rgba(46,204,113,.16);border-color:var(--accent)}}
+@media(min-width:480px){.page .pso-box .pso{width:auto;align-self:flex-start}}
+@media(min-width:760px){.psc{padding:14px 16px;gap:6px 16px}.psc-n{font-size:32px}.psc-t{font-size:15px}}
+@media(max-width:360px){.psc{padding:10px 12px;gap:4px 10px}.psc-n{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.psc-sp{animation-duration:2.5s}.page .pso-box .pso{transition:none}}
+@media print{.pso-box .pso{display:none!important}}
 </style>
 <link rel="stylesheet" href="/identify-style.css">
 </head>
@@ -397,15 +425,30 @@ document.addEventListener('click', (e) => {
   copyText(b.dataset.url).then(() => flash(b, 'Copied', 'Copy link')).catch(() => flash(b, 'Copy failed', 'Copy link'));
 });
 const picked = new Map(); // product id -> supplier link, for the products the user ticked
+// Problem-solving: shows a score card (number, 10-step bar, one-line reason). It is an AI opinion, so the card says so.
+function psoCard(j) {
+  const s = j.score;
+  const why = j.reason ? '<p class="psc-r">' + esc(j.reason) + '</p>' : '';
+  const foot = '<div class="psc-f">AI opinion from the name only, not sales data.</div>';
+  if (s == null) return '<div class="psc one na"><div class="psc-t">Not enough to judge</div>' + (why || '<p class="psc-r">The name is too vague to tell what problem it solves.</p>') + foot + '</div>';
+  const tier = s >= 7 ? 'hi' : s >= 4 ? 'mid' : 'lo';
+  const label = s >= 7 ? 'Solves a real problem' : s >= 4 ? 'Solves part of a problem' : 'Weak problem solver';
+  let bar = ''; for (let i = 1; i <= 10; i++) bar += '<i' + (i <= s ? ' class="on"' : '') + '></i>';
+  return '<div class="psc ' + tier + '"><div class="psc-n">' + s + '<small>/10</small></div><div class="psc-t">' + label + '</div><div class="psc-bar" aria-hidden="true">' + bar + '</div>' + why + foot + '</div>';
+}
 document.addEventListener('click', async (e) => {
   const b = e.target.closest && e.target.closest('.pso');
   if (!b) return;
   const out = b.parentNode.querySelector('.pso-out');
-  b.disabled = true; out.textContent = 'Asking AI…';
+  out.setAttribute('role', 'status'); out.setAttribute('aria-live', 'polite');
+  b.disabled = true;
+  out.innerHTML = '<div class="psc-ld"><span class="psc-sp"></span>Asking AI…</div>';
   try {
     const j = await api('/api/research/problem?name=' + encodeURIComponent(b.dataset.name));
-    out.textContent = j.score == null ? 'Not enough data' : 'Problem-solving ' + j.score + '/10';
-  } catch (err) { out.textContent = err.message || 'Failed'; }
+    out.innerHTML = psoCard(j);
+  } catch (err) {
+    out.innerHTML = '<div class="psc one bad"><div class="psc-t">Could not check this product</div><p class="psc-r">' + esc(err.message || 'Please try again.') + '</p></div>';
+  }
   b.disabled = false;
 });
 // Product score from real AliExpress data only (cost, orders sold, star rating). Missing factors are listed, never guessed.
