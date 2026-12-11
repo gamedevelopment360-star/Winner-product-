@@ -535,12 +535,32 @@ $('#go').onclick = doSearch;
 $('#q').onkeydown = (e) => { if (e.key === 'Enter') doSearch(); };
 
 // youtube
+// Real-data score: only uses numbers we really have (views per day, age, likes). Never invented.
+function scoreLine(v) {
+  const vpd = Number(v.viewsPerDay), views = Number(v.views);
+  if (!(vpd > 0) || !(views > 0)) return '<div class="meta">Score: Not enough data</div>';
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const demand = 20 * clamp(Math.log10(vpd) / 5.3);
+  const age = (Date.now() - new Date(v.publishedAt).getTime()) / 86400000;
+  const fresh = isFinite(age) ? clamp(1 - age / 60) : null;
+  const eng = v.likes != null ? clamp((Number(v.likes) / views) / 0.03) : null;
+  let mom = null;
+  if (fresh != null && eng != null) mom = 15 * (0.6 * fresh + 0.4 * eng);
+  else if (fresh != null) mom = 15 * fresh;
+  else if (eng != null) mom = 15 * eng;
+  const max = 20 + (mom != null ? 15 : 0);
+  const pts = demand + (mom != null ? mom : 0);
+  const sc = Math.round(pts / max * 100);
+  return '<div class="meta">Score <span class="score">' + sc + '/100</span> · demand ' + Math.round(demand) + '/20' +
+    (mom != null ? ' · momentum ' + Math.round(mom) + '/15' : '') +
+    ' · other factors: not enough data</div>';
+}
 function videos(el, vids) {
   el.className = vids && vids.length ? '' : 'msg';
   el.innerHTML = vids && vids.length ? vids.map((v) =>
     '<div class="card item">' + (v.thumb ? '<img src="' + esc(v.thumb) + '" alt="">' : '') +
     '<div><a href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(v.title) + '</a>' +
-    '<div class="meta">' + esc(v.channel) + '</div>' + (v.product ? '<div class="meta"><b>Product:</b> ' + esc(v.product) + ' · <a href="/api/research/ali-go?q=' + encodeURIComponent(v.product.split(',')[0]) + '" target="_blank" rel="noopener">Find supplier</a></div>' : '') + '<div class="meta">' + num(v.views) + ' views' + (v.likes != null ? ' · ' + num(v.likes) + ' likes' : '') + (v.comments != null ? ' · ' + num(v.comments) + ' comments' : '') + ' · about ' + num(v.viewsPerDay) + ' per day · ' + esc((v.publishedAt || '').slice(0, 10)) + '</div></div></div>').join('') : 'No videos found.';
+    '<div class="meta">' + esc(v.channel) + '</div>' + (v.product ? '<div class="meta"><b>Product:</b> ' + esc(v.product) + ' · <a href="/api/research/ali-go?q=' + encodeURIComponent(v.product.split(',')[0]) + '" target="_blank" rel="noopener">Find supplier</a></div>' : '') + '<div class="meta">' + num(v.views) + ' views' + (v.likes != null ? ' · ' + num(v.likes) + ' likes' : '') + (v.comments != null ? ' · ' + num(v.comments) + ' comments' : '') + ' · about ' + num(v.viewsPerDay) + ' per day · ' + esc((v.publishedAt || '').slice(0, 10)) + '</div>' + scoreLine(v) + '</div></div>').join('') : 'No videos found.';
 }
 $('#ytGo').onclick = async () => {
   const btn = $('#ytGo'), el = $('#yOut');
