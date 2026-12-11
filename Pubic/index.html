@@ -272,7 +272,10 @@ body .idtoast span.idtx{font-size:12px}
 .psc-ld{display:flex;align-items:center;gap:10px;padding:4px 2px;font-size:13px;color:var(--mute)}
 .psc-sp{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid #2a2f3a;border-top-color:var(--accent);animation:ldturn .9s linear infinite}
 @media(hover:hover){.page .pso-box .pso:hover:not(:disabled){background:rgba(46,204,113,.16);border-color:var(--accent)}}
-@media(min-width:480px){.page .pso-box .pso{width:auto;align-self:flex-start}}
+/* Problem-solving sits on its own full-width row, same as Identify product */
+.page .item{flex-wrap:wrap}
+.page .item>div:first-of-type{flex:1 1 0;min-width:0}
+.page .item>.pso-box{flex:0 0 100%;width:100%;margin-top:0}
 @media(min-width:760px){.psc{padding:14px 16px;gap:6px 16px}.psc-n{font-size:32px}.psc-t{font-size:15px}}
 @media(max-width:360px){.psc{padding:10px 12px;gap:4px 10px}.psc-n{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.psc-sp{animation-duration:2.5s}.page .pso-box .pso{transition:none}}
@@ -495,9 +498,18 @@ function product(p) {
     '<button class="chip cp" data-url="' + esc(productUrl(p)) + '">Copy link</button>' +
     '</div></div>';
 }
+// Problem-solving box: move it out of the text column so it sits on its own full-width row under the card.
+function liftPso(root) {
+  root.querySelectorAll('.pso-box').forEach((box) => {
+    let a = box;
+    while (a.parentNode && !a.parentNode.classList.contains('item')) { a = a.parentNode; if (a === root) return; }
+    if (a !== box && a.parentNode) a.after(box);
+  });
+}
 function list(el, results, empty) {
   el.className = results && results.length ? '' : 'msg';
   el.innerHTML = results && results.length ? results.map(product).join('') : esc(empty == null ? 'Nothing found.' : empty);
+  liftPso(el);
 }
 let winList = [];
 async function load(el, url, empty) {
@@ -647,6 +659,7 @@ function videos(el, vids) {
     '<div class="card item">' + (v.thumb ? '<img src="' + esc(v.thumb) + '" alt="">' : '') +
     '<div><a href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(v.title) + '</a>' +
     '<div class="meta">' + esc(v.channel) + '</div>' + (v.product ? '<div class="meta"><b>Product:</b> ' + esc(v.product) + ' · <a href="/api/research/ali-go?q=' + encodeURIComponent(v.product.split(',')[0]) + '" target="_blank" rel="noopener">Find supplier</a></div>' : '') + '<div class="meta">' + num(v.views) + ' views' + (v.likes != null ? ' · ' + num(v.likes) + ' likes' : '') + (v.comments != null ? ' · ' + num(v.comments) + ' comments' : '') + ' · about ' + num(v.viewsPerDay) + ' per day · ' + esc((v.publishedAt || '').slice(0, 10)) + '</div>' + scoreLine(v) + '</div></div>').join('') : 'No videos found.';
+  liftPso(el);
 }
 $('#ytGo').onclick = async () => {
   const btn = $('#ytGo'), el = $('#yOut');
