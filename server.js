@@ -33,6 +33,7 @@ require('./research')(app);
 require('./identify')(app);
 require('./winning')(app);
 require('./viral')(app);
+require('./problem')(app);
 // Find the website folder whatever its spelling on GitHub (public, Public or Pubic).
 const fs = require('fs');
 const dirs = ['public', 'Public', 'Pubic'].map((d) => path.join(__dirname, d));
