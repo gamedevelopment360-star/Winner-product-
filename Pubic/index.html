@@ -251,7 +251,7 @@ body .idtoast span.idtx{font-size:12px}
 .iddet small{display:block;margin-top:4px;max-height:7em;overflow:auto}
 
 /* ===== Problem-solving: button + result card (professional layer) ===== */
-.page .pso-box{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:10px;min-width:0}
+.page .pso-box{display:flex;flex-direction:column;align-items:stretch;gap:16px;margin-top:10px;min-width:0}
 .page .pso-box .pso{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;height:46px;padding:0 16px;border-radius:10px;border:1px solid rgba(46,204,113,.45);background:rgba(46,204,113,.08);color:var(--accent);font-family:inherit;font-size:14px;font-weight:600;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
 .page .pso-box .pso::before{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'/%3E%3C/svg%3E") center/contain no-repeat}
 .page .pso-box .pso:active{transform:translateY(1px)}
@@ -273,7 +273,7 @@ body .idtoast span.idtx{font-size:12px}
 .psc-sp{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid #2a2f3a;border-top-color:var(--accent);animation:ldturn .9s linear infinite}
 @media(hover:hover){.page .pso-box .pso:hover:not(:disabled){background:rgba(46,204,113,.16);border-color:var(--accent)}}
 /* Problem-solving sits on its own full-width row, same as Identify product */
-.page .item{flex-wrap:wrap}
+.page .item{flex-wrap:wrap;row-gap:16px}
 .page .item>div:first-of-type{flex:1 1 0;min-width:0}
 .page .item>.pso-box{flex:0 0 100%;width:100%;margin-top:0}
 @media(min-width:760px){.psc{padding:14px 16px;gap:6px 16px}.psc-n{font-size:32px}.psc-t{font-size:15px}}
@@ -289,7 +289,7 @@ body .idtoast span.idtx{font-size:12px}
 @media(prefers-reduced-motion:reduce){#pgload span{animation-duration:2.5s}}
 @media print{#pgload{display:none!important}}
 /* ===== "Please activate your subscription" gets a Pay button ===== */
-a.btn.paylink,.page .item a.btn.paylink{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:10px;padding:0 16px;border-radius:10px;background:var(--accent);color:#06210f!important;font-size:14px;font-weight:700;text-decoration:none!important;text-align:center}
+a.btn.paylink,.page .item a.btn.paylink{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:14px;padding:0 16px;border-radius:10px;background:var(--accent);color:#06210f!important;font-size:14px;font-weight:700;text-decoration:none!important;text-align:center}
 @media(hover:hover){a.btn.paylink:hover{filter:brightness(1.07)}}
 </style>
 <link rel="stylesheet" href="/identify-style.css">
