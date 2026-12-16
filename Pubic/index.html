@@ -328,6 +328,7 @@ a.btn.paylink,.page .item a.btn.paylink{display:flex;align-items:center;justify-
  <button data-p="dash" class="on">Dashboard</button>
  <button data-p="win">Winning Products</button>
  <button data-p="yt">YouTube Research</button>
+ <button data-p="shop">Shopify Export</button>
  <button data-p="set">Settings</button>
  <div id="acct" hidden></div>
 </nav>
@@ -384,6 +385,14 @@ a.btn.paylink,.page .item a.btn.paylink{display:flex;align-items:center;justify-
  <div class="row"><input id="vq" placeholder="Video interest for one product"><button class="btn alt" id="vGo">Check</button></div>
  <div id="vOut" class="msg"></div>
  <div id="yOut" class="msg"></div>
+</section>
+
+<section class="page" id="shop">
+ <h2>Shopify Export</h2>
+ <p class="dsub">Tick your saved products, then download one file. The store owner uploads it in Shopify: Products > Import.</p>
+ <div class="row"><button class="btn alt" id="shopAll" type="button">Select all</button><button class="btn" id="shopDl" type="button" disabled>Download for Shopify</button></div>
+ <div class="meta" id="shopCount">0 selected</div>
+ <div id="shopList" class="msg">Loading…</div>
 </section>
 
 <section class="page" id="set">
@@ -577,6 +586,7 @@ document.querySelectorAll('nav button[data-p]').forEach((b) => b.onclick = () =>
   document.querySelectorAll('.page').forEach((p) => p.classList.toggle('on', p.id === b.dataset.p));
   $('#ttl').textContent = b.textContent; setNav(false);
   if (b.dataset.p === 'dash') loadDash();
+  if (b.dataset.p === 'shop') loadShop();
 });
 // open one page (also used by the Dashboard cards); the menu button stays highlighted on its own page
 function showPage(id, title) {
@@ -744,6 +754,70 @@ $('#vGo').onclick = async () => {
     const j = await api('/api/research/video?q=' + encodeURIComponent(q));
     el.className = 'card'; el.innerHTML = '<pre style="white-space:pre-wrap;margin:0;font:13px system-ui">' + esc(JSON.stringify(j, null, 2)) + '</pre>';
   } catch (e) { el.className = 'msg err'; el.textContent = e.message; }
+};
+
+
+// ===== Shopify Export page: tick saved products, download a CSV that Shopify can import =====
+let shopList = [];
+const shopSel = new Set();
+function csvCell(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+function shopHandle(name, used) {
+  const base = String(name || 'product').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'product';
+  let h = base, i = 2;
+  while (used.has(h)) h = base + '-' + (i++);
+  used.add(h);
+  return h;
+}
+function shopRefresh() {
+  $('#shopCount').textContent = shopSel.size + ' selected';
+  $('#shopDl').disabled = !shopSel.size;
+  $('#shopAll').textContent = shopList.length && shopSel.size === shopList.length ? 'Clear all' : 'Select all';
+}
+function renderShop() {
+  const el = $('#shopList');
+  if (!shopList.length) { el.className = 'msg'; el.textContent = 'No saved products yet. Products you search for or open from Winning Products are saved here.'; shopRefresh(); return; }
+  el.className = '';
+  el.innerHTML = shopList.map((p, i) => {
+    const price = Number(p.suggestedPrice) > 0 ? 'Sell ~$' + Number(p.suggestedPrice).toFixed(2) : 'No price yet';
+    return '<div class="card item"><label class="pick"><input type="checkbox" class="pk sk" data-i="' + i + '"' + (shopSel.has(i) ? ' checked' : '') + '></label>' +
+      (p.image ? '<img src="' + esc(p.image) + '" alt="">' : '') +
+      '<div><div>' + esc(p.name) + '</div><div class="meta">' + esc(price) + '</div></div></div>';
+  }).join('');
+  shopRefresh();
+}
+async function loadShop() {
+  const el = $('#shopList'); el.className = 'msg'; el.textContent = 'Loading…';
+  shopSel.clear();
+  try { const j = await api('/api/saved?sort=score&limit=500'); shopList = (j.results || []).filter((p) => p && p.name); }
+  catch (e) { el.className = 'msg err'; el.textContent = e.message; return; }
+  renderShop();
+}
+$('#shopList').addEventListener('change', (e) => {
+  const c = e.target;
+  if (!c || !c.classList || !c.classList.contains('sk')) return;
+  const i = Number(c.getAttribute('data-i'));
+  if (c.checked) shopSel.add(i); else shopSel.delete(i);
+  shopRefresh();
+});
+$('#shopAll').onclick = () => {
+  if (shopSel.size === shopList.length) shopSel.clear(); else shopList.forEach((_, i) => shopSel.add(i));
+  renderShop();
+};
+$('#shopDl').onclick = () => {
+  const rows = shopList.filter((_, i) => shopSel.has(i));
+  if (!rows.length) return;
+  const used = new Set();
+  const lines = [['Handle', 'Title', 'Vendor', 'Published', 'Variant Price', 'Image Src', 'Status'].map(csvCell).join(',')];
+  rows.forEach((p) => {
+    const price = Number(p.suggestedPrice) > 0 ? Number(p.suggestedPrice).toFixed(2) : '';
+    lines.push([shopHandle(p.name, used), p.name, '', 'FALSE', price, p.image || '', 'draft'].map(csvCell).join(','));
+  });
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'shopify-products.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
 
 // settings: profit defaults are kept on this device and used by every Winning analysis
