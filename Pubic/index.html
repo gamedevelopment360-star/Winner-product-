@@ -389,11 +389,11 @@ a.btn.paylink,.page .item a.btn.paylink{display:flex;align-items:center;justify-
 
 <section class="page" id="shop">
  <h2>AI Shopify Store Builder</h2>
- <p class="dsub">Step 1: tick your saved products (up to 10). Step 2: tap Build with AI. Step 3: download the file. The store owner uploads it in Shopify: Products > Import.</p>
+ <p class="dsub">Step 1: tick your saved products (up to 10). Step 2: tap Build with AI. Gemini designs your store and you see it here. Step 3: download the products file. The store owner uploads it in Shopify: Products > Import.</p>
  <div class="row"><button class="btn alt" id="shopAll" type="button">Select all</button><button class="btn" id="shopBuild" type="button" disabled>Build with AI</button></div>
  <div class="meta" id="shopCount">0 selected</div>
- <div id="shopList" class="msg">Loading…</div>
  <div id="shopOut" style="display:none"></div>
+ <div id="shopList" class="msg">Loading…</div>
 </section>
 
 <section class="page" id="set">
@@ -812,6 +812,34 @@ $('#shopAll').onclick = () => {
   if (shopSel.size === shopList.length) shopSel.clear(); else shopList.forEach((_, i) => shopSel.add(i));
   renderShop();
 };
+
+// store design preview: colours and words come from the AI, photos and prices come from your saved data
+function shopPreview(rows, j) {
+  const d = j.design || {};
+  const ok = (c, f) => /^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? c : f;
+  const bg = ok(d.background, '#0F1115'), pr = ok(d.primary, '#0F6E56'), tx = ok(d.text, '#f5f5f5'), pt = ok(d.primaryText, '#f5f5f5');
+  const fonts = { modern: 'system-ui,Arial,sans-serif', classic: 'Georgia,"Times New Roman",serif', friendly: '"Trebuchet MS",Verdana,sans-serif' };
+  const ff = fonts[d.font] || fonts.modern;
+  const btn = esc(d.buttonText || 'Buy now');
+  const cards = rows.map((p, i) => {
+    const a = (j.products && j.products[i]) || {};
+    const price = Number(p.suggestedPrice) > 0 ? '$' + Number(p.suggestedPrice).toFixed(2) : 'Price not set';
+    return '<div style="border:1px solid ' + pr + '55;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px">' +
+      (p.image ? '<img src="' + esc(p.image) + '" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#0002">' : '') +
+      '<div style="font-weight:700;font-size:14px;line-height:1.3">' + esc(a.title || p.name) + '</div>' +
+      '<div style="font-size:12px;opacity:.85;line-height:1.4">' + esc(a.description || '') + '</div>' +
+      '<div style="font-weight:700">' + esc(price) + '</div>' +
+      '<div style="background:' + pr + ';color:' + pt + ';text-align:center;padding:9px;border-radius:8px;font-weight:700;font-size:13px">' + btn + '</div></div>';
+  }).join('');
+  return '<div class="meta" style="margin-bottom:6px">Your store design (preview)</div>' +
+    '<div style="background:' + bg + ';color:' + tx + ';font-family:' + ff + ';border-radius:14px;overflow:hidden;margin-bottom:12px">' +
+    '<div style="background:' + pr + ';color:' + pt + ';padding:14px 16px"><div style="font-size:20px;font-weight:700">' + esc(j.storeName || 'Your store') + '</div>' +
+    '<div style="font-size:13px;opacity:.9">' + esc(j.tagline || '') + '</div></div>' +
+    '<div style="padding:22px 16px;text-align:center"><div style="font-size:22px;font-weight:700;line-height:1.25">' + esc(d.heroTitle || '') + '</div>' +
+    '<div style="font-size:14px;opacity:.85;margin:8px 0 14px">' + esc(d.heroText || '') + '</div>' +
+    '<span style="display:inline-block;background:' + pr + ';color:' + pt + ';padding:10px 20px;border-radius:8px;font-weight:700">' + btn + '</span></div>' +
+    '<div style="padding:0 12px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + cards + '</div></div>';
+}
 $('#shopBuild').onclick = async () => {
   const rows = shopList.filter((_, i) => shopSel.has(i)).slice(0, 10);
   if (!rows.length) return;
@@ -822,14 +850,8 @@ $('#shopBuild').onclick = async () => {
     const j = await postJson('/api/store-builder', { products: rows.map((p) => ({ name: p.name })) });
     shopBuilt = { rows, ai: j };
     out.className = '';
-    out.innerHTML = '<div class="card"><div class="meta">Store name</div><div><b>' + esc(j.storeName || 'Not available') + '</b></div>' +
-      '<div class="meta" style="margin-top:8px">Tagline</div><div>' + esc(j.tagline || 'Not available') + '</div></div>' +
-      rows.map((p, i) => {
-        const a = (j.products && j.products[i]) || {};
-        return '<div class="card item">' + (p.image ? '<img src="' + esc(p.image) + '" alt="">' : '') +
-          '<div><div><b>' + esc(a.title || p.name) + '</b></div><div>' + esc(a.description || '') + '</div><div class="meta">' + esc(shopCheck(p)) + '</div></div></div>';
-      }).join('') +
-      '<div class="row"><button class="btn" id="shopDl" type="button">Download for Shopify</button></div>';
+    out.innerHTML = shopPreview(rows, j) + '<div class="row"><button class="btn" id="shopDl" type="button">Download for Shopify</button></div>';
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { out.className = 'msg err'; out.textContent = e.message; }
   btn.disabled = !shopSel.size;
 };
