@@ -9,7 +9,7 @@ async function askGemini(prompt) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.7 } }),
-    signal: AbortSignal.timeout(40000)
+    signal: AbortSignal.timeout(25000)
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error('gemini ' + r.status);
@@ -18,17 +18,17 @@ async function askGemini(prompt) {
   return t;
 }
 
-async function askGroq(prompt) {
+async function askGroq(prompt, model) {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new Error('no groq key');
   const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-    body: JSON.stringify({ model: 'llama-3.3-70b-versatile', temperature: 0.7, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: prompt }] }),
+    body: JSON.stringify({ model: model, temperature: 0.7, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: prompt }] }),
     signal: AbortSignal.timeout(40000)
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error('groq ' + r.status);
+  if (!r.ok) throw new Error('groq ' + model + ' ' + r.status);
   const t = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
   if (!t) throw new Error('groq empty');
   return t;
@@ -81,7 +81,7 @@ module.exports = function (app) {
         '"products":[{"i":0,"title":"clean product title under 70 characters","description":"2 to 3 short sentences"}]}. ' +
         'One entry per product, same numbers.';
       let out = null, last = '';
-      for (const fn of [askGemini, askGroq]) {
+      for (const fn of [askGemini, (q) => askGroq(q, 'openai/gpt-oss-120b'), (q) => askGroq(q, 'qwen/qwen3.6-27b')]) {
         try { out = parse(await fn(prompt)); if (out && Array.isArray(out.products)) break; out = null; }
         catch (e) { last = e.message || String(e); console.error('store-builder AI failed:', last); }
       }
