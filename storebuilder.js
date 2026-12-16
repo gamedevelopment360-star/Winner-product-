@@ -40,6 +40,27 @@ function parse(t) {
   return JSON.parse(a >= 0 && b > a ? s.slice(a, b + 1) : s);
 }
 
+
+function hex(v, d) { return /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v) : d; }
+function lum(h) {
+  const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function readable(bg) { return lum(bg) > 0.45 ? '#111111' : '#f5f5f5'; }
+function cleanDesign(d) {
+  d = d || {};
+  const background = hex(d.background, '#0F1115'), primary = hex(d.primary, '#0F6E56');
+  return {
+    background, primary,
+    text: readable(background),
+    primaryText: readable(primary),
+    font: ['modern', 'classic', 'friendly'].indexOf(d.font) >= 0 ? d.font : 'modern',
+    heroTitle: String(d.heroTitle || '').slice(0, 80),
+    heroText: String(d.heroText || '').slice(0, 200),
+    buttonText: String(d.buttonText || 'Buy now').slice(0, 24)
+  };
+}
+
 module.exports = function (app) {
   app.post('/api/store-builder', express.json({ limit: '100kb' }), async (req, res) => {
     try {
@@ -49,11 +70,14 @@ module.exports = function (app) {
       if (!names.length) return res.status(400).json({ error: 'Pick at least one product.' });
       const niche = String((req.body && req.body.niche) || '').slice(0, 80);
       const prompt =
-        'You write copy for a small online store. Use ONLY the product names given. Do NOT invent specs, sizes, materials, battery life, ' +
-        'certifications, reviews, discounts or guarantees. Keep claims general and honest. Simple English.\n' +
+        'You design the look of a small online store. Use ONLY the product names given. Do NOT invent specs, sizes, materials, battery life, ' +
+        'certifications, reviews, discounts, free shipping or guarantees. Keep claims general and honest. Simple English.\n' +
         (niche ? 'Store niche: ' + niche + '\n' : '') +
         'Products (numbered from 0):\n' + names.map((n, i) => i + ': ' + n).join('\n') + '\n' +
+        'Pick a colour palette that fits these products. Colours must be 6-digit hex like #0F6E56.\n' +
         'Return ONLY JSON in this shape: {"storeName":"short brandable name","tagline":"under 10 words",' +
+        '"design":{"background":"#hex page background","primary":"#hex button and header colour","font":"modern or classic or friendly",' +
+        '"heroTitle":"under 8 words","heroText":"one short honest sentence","buttonText":"2 words"},' +
         '"products":[{"i":0,"title":"clean product title under 70 characters","description":"2 to 3 short sentences"}]}. ' +
         'One entry per product, same numbers.';
       let out = null, last = '';
@@ -67,6 +91,7 @@ module.exports = function (app) {
       res.json({
         storeName: String(out.storeName || '').slice(0, 60),
         tagline: String(out.tagline || '').slice(0, 120),
+        design: cleanDesign(out.design),
         products: names.map((n, i) => ({
           i,
           title: String((byI[i] && byI[i].title) || n).slice(0, 120),
