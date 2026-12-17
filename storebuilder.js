@@ -64,10 +64,14 @@ function cleanDesign(d) {
 function cleanPage(g) {
   g = g || {};
   const t = (v, n) => String(v || '').slice(0, n);
-  const b = Array.isArray(g.benefits) ? g.benefits.slice(0, 3) : [];
+  const arr = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
   return {
     headline: t(g.headline, 90), subheadline: t(g.subheadline, 220),
-    benefits: b.map((x) => ({ title: t(x && x.title, 50), text: t(x && x.text, 200) })),
+    benefits: arr(g.benefits, 4).map((x) => ({ title: t(x && x.title, 50), text: t(x && x.text, 200) })),
+    steps: arr(g.steps, 4).map((x) => ({ title: t(x && x.title, 50), text: t(x && x.text, 200) })),
+    specs: arr(g.specs, 6).map((x) => ({ label: t(x && x.label, 40), value: t(x && x.value, 80) })),
+    compare: arr(g.compare, 5).map((x) => ({ feature: t(x && x.feature, 60), others: !!(x && x.others === true) })),
+    faq: arr(g.faq, 4).map((x) => ({ q: t(x && x.q, 120), a: t(x && x.a, 300) })),
     closingTitle: t(g.closingTitle, 80), closingText: t(g.closingText, 220)
   };
 }
@@ -90,9 +94,15 @@ module.exports = function (app) {
         'Return ONLY JSON in this shape: {"storeName":"short brandable name","tagline":"under 10 words",' +
         '"design":{"background":"#hex page background","primary":"#hex button and header colour","font":"modern or classic or friendly",' +
         '"heroTitle":"under 8 words","heroText":"one short honest sentence","buttonText":"2 words"},' +
-        '"page":{"headline":"under 10 words, about product number 0","subheadline":"one honest sentence","benefits":[{"title":"2 to 4 words","text":"one short sentence"},{"title":"2 to 4 words","text":"one short sentence"},{"title":"2 to 4 words","text":"one short sentence"}],"closingTitle":"under 8 words","closingText":"one short sentence"},' +
+        '"page":{"headline":"under 10 words, about product number 0","subheadline":"one honest sentence",' +
+        '"benefits":[{"title":"2 to 4 words","text":"one short sentence"}],' +
+        '"steps":[{"title":"2 to 4 words","text":"one short sentence"}],' +
+        '"specs":[{"label":"short label","value":"short value"}],' +
+        '"compare":[{"feature":"short feature","others":true}],' +
+        '"faq":[{"q":"question","a":"1 to 2 sentence answer"}],' +
+        '"closingTitle":"under 8 words","closingText":"one short sentence"},' +
         '"products":[{"i":0,"title":"clean product title under 70 characters","description":"2 to 3 short sentences"}]}. ' +
-        'One entry per product, same numbers. The three benefits must only follow from what the name of product 0 says. Design number ' + seed + ': make the colours and words clearly different from other designs.';
+        'One entry per product, same numbers. For product 0 give 4 benefits, 4 steps (how to start using it, general and safe), 4 to 6 specs, 4 to 5 compare rows and 4 faq items. Every benefit, spec and answer must only follow from what the name of product 0 says. Never give numbers (hours, watts, days, sizes) or warranty, shipping or returns promises. Specs: use general labels like Type, Best for, Power source only if the name shows it. For compare, others is true if a basic cheap alternative usually also has that feature, false if it usually lacks it; name no brands. Design number ' + seed + ': make the colours and words clearly different from other designs.';
       let out = null, last = '';
       for (const fn of [askGemini, (q) => askGroq(q, 'openai/gpt-oss-120b'), (q) => askGroq(q, 'qwen/qwen3.6-27b')]) {
         try { out = parse(await fn(prompt)); if (out && Array.isArray(out.products)) break; out = null; }
