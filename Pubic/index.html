@@ -843,39 +843,55 @@ function shopPreview(rows, j, layout) {
       '<span style="display:inline-block;background:' + pr + ';color:' + pt + ';padding:10px 20px;border-radius:8px;font-weight:700">' + btn + '</span></div>' +
       '<div style="padding:0 12px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + cards + '</div>') ;
   }
-  // one-product page layouts use the first ticked product
+  // full one-product page. Uses the first ticked product. Only real data (photo, price) plus honest AI words.
   const p = rows[0], a = (j.products && j.products[0]) || {};
   const price = Number(p.suggestedPrice) > 0 ? '$' + Number(p.suggestedPrice).toFixed(2) : 'Price not set';
-  const img = p.image ? '<img src="' + esc(p.image) + '" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#0002;display:block">' : '';
+  const imgs = (Array.isArray(p.images) ? p.images.filter(Boolean) : []).slice(0, 6);
+  if (p.image && imgs.indexOf(p.image) < 0) imgs.unshift(p.image);
+  const mainImg = imgs.length ? '<img src="' + esc(imgs[0]) + '" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#0002;display:block">' : '';
+  const thumbs = imgs.length > 1 ? '<div style="display:flex;gap:8px;margin-top:8px;overflow-x:auto">' + imgs.map((u) => '<img src="' + esc(u) + '" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none;background:#0002">').join('') + '</div>' : '';
   const title = esc(a.title || p.name);
-  const bens = (pg.benefits || []).filter((x) => x && (x.title || x.text));
   const head = pg.headline ? esc(pg.headline) : title;
-  if (layout === 'classic') {
-    return wrap('<div style="padding:12px 16px;text-align:center;font-size:20px;font-weight:700;border-bottom:1px solid ' + pr + '55">' + store + '</div>' +
-      '<div style="padding:14px">' + img + '</div>' +
-      '<div style="padding:0 16px 16px"><div style="font-size:22px;font-weight:700;line-height:1.25">' + title + '</div>' +
+  const L = layout === 'bold' ? { hs: 'font-size:24px;font-weight:800;', rad: 14, tint: pr + '22', border: '2px solid ' + pr, eb: true }
+    : layout === 'minimal' ? { hs: 'font-size:22px;font-weight:300;', rad: 4, tint: 'transparent', border: '1px solid ' + tx + '22', eb: false }
+    : { hs: 'font-size:22px;font-weight:700;', rad: 10, tint: pr + '12', border: '1px solid ' + pr + '44', eb: false };
+  const al = layout === 'minimal' ? 'text-align:center;' : '';
+  const sec = (eyebrow, heading, inner, shade) => '<div style="padding:22px 16px;' + (shade ? 'background:' + L.tint + ';' : '') + al + '">' +
+    '<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7">' + esc(eyebrow) + '</div>' +
+    '<div style="' + L.hs + 'line-height:1.2;margin:4px 0 14px">' + esc(heading) + '</div>' + inner + '</div>';
+  const store1 = '<div style="padding:12px 16px;font-size:20px;font-weight:700;text-align:center;border-bottom:' + L.border + '">' + store + '</div>';
+  const top = layout === 'bold'
+    ? '<div style="background:' + pr + ';color:' + pt + ';padding:20px 16px 24px"><div style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.85">' + store + '</div>' +
+      '<div style="font-size:28px;font-weight:800;line-height:1.15;margin:10px 0">' + head + '</div><div style="font-size:14px;opacity:.9;margin-bottom:14px">' + esc(pg.subheadline || '') + '</div>' + mainImg + thumbs +
+      '<div style="font-size:22px;font-weight:800;margin:12px 0 10px">' + esc(price) + '</div>' + '<div style="background:' + pt + ';color:' + pr + ';text-align:center;padding:14px;border-radius:8px;font-weight:800">' + btn + '</div></div>'
+    : store1 + '<div style="padding:14px 16px;' + al + '">' + mainImg + thumbs +
+      '<div style="' + L.hs + 'line-height:1.25;margin-top:14px">' + head + '</div>' +
       '<div style="font-size:20px;font-weight:700;margin:6px 0">' + esc(price) + '</div>' +
-      '<div style="font-size:14px;opacity:.85;line-height:1.5;margin-bottom:12px">' + esc(pg.subheadline || a.description || '') + '</div>' + bt() + '</div>' +
-      bens.map((x) => '<div style="padding:12px 16px;border-top:1px solid ' + pr + '33"><div style="font-weight:700">' + esc(x.title) + '</div><div style="font-size:13px;opacity:.85;margin-top:2px">' + esc(x.text) + '</div></div>').join('') +
-      '<div style="background:' + pr + ';color:' + pt + ';padding:20px 16px;text-align:center"><div style="font-size:18px;font-weight:700">' + esc(pg.closingTitle || '') + '</div><div style="font-size:13px;margin:6px 0 12px;opacity:.9">' + esc(pg.closingText || '') + '</div>' +
-      '<span style="display:inline-block;background:' + pt + ';color:' + pr + ';padding:10px 20px;border-radius:8px;font-weight:700">' + btn + '</span></div>' + foot);
-  }
-  if (layout === 'bold') {
-    return wrap('<div style="background:' + pr + ';color:' + pt + ';padding:22px 16px 28px"><div style="font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.85">' + store + '</div>' +
-      '<div style="font-size:28px;font-weight:800;line-height:1.15;margin:10px 0">' + head + '</div>' +
-      '<div style="font-size:14px;opacity:.9;margin-bottom:14px">' + esc(pg.subheadline || '') + '</div>' + img +
-      '<div style="font-size:22px;font-weight:800;margin-top:12px">' + esc(price) + '</div></div>' +
-      '<div style="padding:16px;display:grid;gap:10px">' + bens.map((x) => '<div style="border:2px solid ' + pr + ';border-radius:12px;padding:12px"><div style="font-weight:800">' + esc(x.title) + '</div><div style="font-size:13px;opacity:.85;margin-top:2px">' + esc(x.text) + '</div></div>').join('') + bt('font-size:16px;padding:14px') + '</div>' +
-      '<div style="padding:4px 16px 18px;text-align:center"><div style="font-size:18px;font-weight:800">' + esc(pg.closingTitle || '') + '</div><div style="font-size:13px;opacity:.85;margin-top:4px">' + esc(pg.closingText || '') + '</div></div>' + foot);
-  }
-  // minimal
-  return wrap('<div style="padding:26px 20px;text-align:center"><div style="font-size:13px;letter-spacing:.2em;text-transform:uppercase;opacity:.7">' + store + '</div>' +
-    '<div style="margin:18px 0">' + img + '</div>' +
-    '<div style="font-size:24px;font-weight:300;line-height:1.25">' + head + '</div>' +
-    '<div style="font-size:14px;opacity:.8;margin:10px 0 6px;line-height:1.6">' + esc(pg.subheadline || '') + '</div>' +
-    '<div style="font-size:18px;margin:10px 0 16px">' + esc(price) + '</div>' +
-    '<div style="border:1.5px solid ' + pr + ';color:' + pr + ';padding:12px;border-radius:999px;font-weight:600">' + btn + '</div></div>' +
-    bens.map((x) => '<div style="padding:14px 20px;border-top:1px solid ' + tx + '22;text-align:center"><div style="font-weight:600">' + esc(x.title) + '</div><div style="font-size:13px;opacity:.75;margin-top:2px">' + esc(x.text) + '</div></div>').join('') + foot);
+      '<div style="font-size:14px;opacity:.85;line-height:1.5;margin-bottom:12px">' + esc(pg.subheadline || a.description || '') + '</div>' +
+      (layout === 'minimal' ? '<div style="border:1.5px solid ' + pr + ';color:' + pr + ';padding:12px;border-radius:999px;font-weight:600">' + btn + '</div>' : bt()) + '</div>';
+  const card = (x) => '<div style="border:' + L.border + ';border-radius:' + L.rad + 'px;padding:12px;margin-bottom:10px;text-align:left"><div style="display:flex;gap:10px;align-items:flex-start">' +
+    '<span style="flex:none;width:24px;height:24px;border-radius:50%;background:' + pr + ';color:' + pt + ';display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">&#10003;</span>' +
+    '<div><div style="font-weight:700">' + esc(x.title) + '</div><div style="font-size:13px;opacity:.85;margin-top:2px;line-height:1.45">' + esc(x.text) + '</div></div></div></div>';
+  const benefits = (pg.benefits || []).filter((x) => x && (x.title || x.text));
+  const steps = (pg.steps || []).filter((x) => x && (x.title || x.text));
+  const specs = (pg.specs || []).filter((x) => x && x.label);
+  const cmp = (pg.compare || []).filter((x) => x && x.feature);
+  const faq = (pg.faq || []).filter((x) => x && x.q);
+  const row = 'display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid ' + tx + '22;font-size:14px;text-align:left';
+  const html = top +
+    (benefits.length ? sec('Why you will like it', head, benefits.map(card).join(''), true) : '') +
+    (steps.length ? sec('Getting started', 'How to start', steps.map((x, i) => '<div style="border-bottom:1px solid ' + tx + '22;padding:10px 0;text-align:left"><div style="font-weight:700"><span style="display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:6px;background:' + pr + ';color:' + pt + ';font-size:12px;margin-right:8px">0' + (i + 1) + '</span>' + esc(x.title) + '</div><div style="font-size:13px;opacity:.85;margin:6px 0 0 34px;line-height:1.45">' + esc(x.text) + '</div></div>').join(''), false) : '') +
+    (specs.length ? sec('Specifications', 'The details', specs.map((x) => '<div style="' + row + '"><span style="opacity:.7">' + esc(x.label) + '</span><span style="text-align:right">' + esc(x.value) + '</span></div>').join(''), true) : '') +
+    (cmp.length ? sec('Comparison', 'Why this one', '<div style="' + row + 'font-weight:700"><span>Feature</span><span>This product / Basic ones</span></div>' + cmp.map((x) => '<div style="' + row + '"><span>' + esc(x.feature) + '</span><span style="white-space:nowrap">&#10003; / ' + (x.others ? '&#10003;' : '&#8212;') + '</span></div>').join(''), false) : '') +
+    sec('Reviews', 'What buyers say', '<div style="border:1.5px dashed ' + tx + '55;border-radius:' + L.rad + 'px;padding:18px;font-size:13px;opacity:.8">Real customer reviews will show here once your store has them.</div>', true) +
+    (faq.length ? sec('FAQ', 'Frequently asked questions', faq.map((x) => '<details style="border-bottom:1px solid ' + tx + '22;padding:10px 0;text-align:left"><summary style="cursor:pointer;font-weight:600">' + esc(x.q) + '</summary><div style="font-size:13px;opacity:.85;margin-top:6px;line-height:1.45">' + esc(x.a) + '</div></details>').join(''), false) : '') +
+    '<div style="background:' + pr + ';color:' + pt + ';padding:24px 16px;text-align:center"><div style="font-size:20px;font-weight:700">' + esc(pg.closingTitle || '') + '</div><div style="font-size:13px;margin:6px 0 14px;opacity:.9">' + esc(pg.closingText || '') + '</div>' +
+    '<span style="display:inline-block;background:' + pt + ';color:' + pr + ';padding:11px 22px;border-radius:8px;font-weight:700">' + btn + '</span></div>' +
+    '<div style="padding:22px 16px;display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px;text-align:left">' +
+    [['Shop', ['All products', 'Gift cards']], ['Support', ['Contact us', 'Shipping', 'Returns', 'FAQ']], ['Company', ['About us', 'Our story']], ['Legal', ['Privacy policy', 'Terms of service']]].map((c) => '<div><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-bottom:6px">' + c[0] + '</div>' + c[1].map((t) => '<div style="padding:3px 0;opacity:.9">' + t + '</div>').join('') + '</div>').join('') + '</div>' +
+    '<div style="padding:0 16px 8px;display:flex;gap:6px;flex-wrap:wrap">' + ['Visa', 'Mastercard', 'PayPal'].map((t) => '<span style="border:1px solid ' + tx + '44;border-radius:6px;padding:4px 8px;font-size:11px">' + t + '</span>').join('') + '</div>' +
+    '<div style="padding:0 16px 14px;font-size:11px;opacity:.6">Payment icons are examples. Shopify shows the ones you turn on.</div>' + foot;
+  return wrap(html);
 }
 function shopFrame(rows, j) {
   const labs = [['store', 'Store'], ['classic', 'Classic page'], ['bold', 'Bold page'], ['minimal', 'Minimal page']];
