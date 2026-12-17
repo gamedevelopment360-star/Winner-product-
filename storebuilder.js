@@ -76,6 +76,63 @@ function cleanPage(g) {
   };
 }
 
+// ===== Gemini writes a complete custom page design (HTML + CSS). Shown only inside a sandboxed frame with no scripts. =====
+async function askGeminiText(prompt) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error('no gemini key');
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=' + encodeURIComponent(key), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 1, maxOutputTokens: 12000 } }),
+    signal: AbortSignal.timeout(50000)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('gemini ' + r.status);
+  const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
+  const t = parts && parts.map((x) => x.text || '').join('');
+  if (!t) throw new Error('gemini empty');
+  return t;
+}
+async function askGroqText(prompt, model) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new Error('no groq key');
+  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+    body: JSON.stringify({ model: model, temperature: 1, messages: [{ role: 'user', content: prompt }] }),
+    signal: AbortSignal.timeout(60000)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('groq ' + model + ' ' + r.status);
+  const t = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+  if (!t) throw new Error('groq empty');
+  return t;
+}
+
+const STYLES = [
+  'editorial luxury: big serif headlines, lots of white space, thin lines, muted warm colours',
+  'playful and bright: rounded shapes, friendly colours, big buttons, soft shadows',
+  'dark tech: near-black background, neon accent colour, sharp cards, glowing buttons',
+  'clean Scandinavian minimal: off-white, one calm accent colour, simple grids',
+  'bold poster style: huge type, strong colour blocks, thick borders, high contrast',
+  'warm organic: earthy tones, soft curves, cozy and natural feeling'
+];
+
+function cleanHtml(raw, allowed) {
+  let h = String(raw || '').replace(/```html|```/gi, '').trim();
+  const a = h.search(/<!doctype|<html/i);
+  if (a > 0) h = h.slice(a);
+  h = h.slice(0, 80000);
+  h = h.replace(/<(script|iframe|object|embed|form|template|noscript)\b[\s\S]*?<\/\1\s*>/gi, '');
+  h = h.replace(/<\/?(script|iframe|object|embed|form|link|base|meta|input|button\s+formaction)\b[^>]*>/gi, '');
+  h = h.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  h = h.replace(/javascript:/gi, '').replace(/@import[^;]*;?/gi, '').replace(/expression\s*\(/gi, '(');
+  h = h.replace(/\b(src|href|srcset|poster|action|xlink:href)\s*=\s*("([^"]*)"|'([^']*)')/gi, (m, attr, q, v1, v2) => {
+    const v = (v1 !== undefined ? v1 : v2) || '';
+    return (v.charAt(0) === '#' || allowed.indexOf(v) >= 0) ? m : attr + '="#"';
+  });
+  h = h.replace(/url\(\s*(['"]?)(.*?)\1\s*\)/gi, (m, q, v) => (allowed.indexOf(v) >= 0 ? m : 'none'));
+  return h;
+}
+
 const revCache = new Map(); // itemId -> { t, data }  (saves your RapidAPI quota: 1 hour)
 
 async function loadReviews(id) {
@@ -108,6 +165,56 @@ async function loadReviews(id) {
 }
 
 module.exports = function (app) {
+
+  app.post('/api/store-design-html', express.json({ limit: '200kb' }), async (req, res) => {
+    try {
+      if (!req.userEmail) return res.status(401).json({ error: 'Please sign in first.' });
+      const b = req.body || {};
+      const t = (v, n) => String(v == null ? '' : v).slice(0, n);
+      const image = /^https:\/\/[^\s"'<>]+$/.test(String(b.image || '')) ? String(b.image).slice(0, 500) : '';
+      const price = Number(b.price) > 0 ? '$' + Number(b.price).toFixed(2) : null;
+      const pg = b.page || {};
+      const arr = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
+      const rev = b.rev || {};
+      const content = {
+        storeName: t(b.store, 60), tagline: t(b.tagline, 120), productTitle: t(b.title, 140), price: price,
+        mainImageUrl: image || null,
+        headline: t(pg.headline, 90), subheadline: t(pg.subheadline, 220),
+        benefits: arr(pg.benefits, 4).map((x) => ({ title: t(x && x.title, 50), text: t(x && x.text, 200) })),
+        howToStart: arr(pg.steps, 4).map((x) => ({ title: t(x && x.title, 50), text: t(x && x.text, 200) })),
+        specs: arr(pg.specs, 6).map((x) => ({ label: t(x && x.label, 40), value: t(x && x.value, 80) })),
+        comparison: arr(pg.compare, 5).map((x) => ({ feature: t(x && x.feature, 60), basicOnesAlsoHaveIt: !!(x && x.others === true) })),
+        faq: arr(pg.faq, 4).map((x) => ({ q: t(x && x.q, 120), a: t(x && x.a, 300) })),
+        closingTitle: t(pg.closingTitle, 80), closingText: t(pg.closingText, 220),
+        buttonText: t(b.buttonText, 24) || 'Buy now',
+        realRating: Number(rev.average) > 0 && Number(rev.total) > 0 ? { average: Number(rev.average), ratings: Number(rev.total) } : null,
+        realReviews: arr(rev.reviews, 6).map((x) => ({ stars: Number(x && x.stars) || 0, text: t(x && x.text, 400), buyer: t(x && x.buyer, 20), country: t(x && x.country, 4), date: t(x && x.date, 20) }))
+      };
+      const seed = Math.max(0, Math.min(999, parseInt(b.seed, 10) || 0));
+      const style = STYLES[seed % STYLES.length];
+      const prompt =
+        'You are a senior web designer. Design ONE mobile-first product page as a single complete HTML document with ALL CSS inside one <style> tag.\n' +
+        'Style direction: ' + style + '. Make the layout clearly different from a standard template: choose your own section order, grid, hero style, card shapes, spacing and type scale.\n' +
+        'Rules:\n' +
+        '- No JavaScript. No external fonts, files, CDNs or links. System fonts only.\n' +
+        '- The ONLY image you may use is exactly this URL: ' + (image || '(none, use CSS colour blocks instead)') + ' . You may repeat it (different sizes, object-fit crops). No other image and no url() except that URL. Use inline SVG or CSS shapes for icons.\n' +
+        '- Use ONLY the content in the JSON below. Do NOT add reviews, ratings, discounts, strike-through prices, "free shipping", guarantees, stock counts, or any claim that is not in the JSON. Skip any section whose content is empty. If realReviews is empty, show a small honest note instead ("Not enough reviews yet").\n' +
+        '- Mobile first, must look good from 360px wide. Do not use position:fixed. Buttons do not need to work.\n' +
+        '- Include (when content exists): header with store name, hero with product image and price, benefits, how to start, specs, comparison, real reviews, FAQ using <details>, closing call to action, footer with simple links (text only).\n' +
+        'Return ONLY the HTML, starting with <!doctype html>. No explanation.\n\nCONTENT:\n' + JSON.stringify(content);
+      let html = '', last = '';
+      for (const fn of [askGeminiText, (q) => askGroqText(q, 'openai/gpt-oss-120b')]) {
+        try { html = cleanHtml(await fn(prompt), image ? [image] : []); if (html.indexOf('<') >= 0 && /<body|<div|<main|<section/i.test(html)) break; html = ''; }
+        catch (e) { last = e.message || String(e); console.error('store-design-html AI failed:', last); }
+      }
+      if (!html) return res.status(502).json({ error: 'The AI is busy right now. Please try again in a minute.' });
+      res.json({ html });
+    } catch (e) {
+      console.error('store-design-html failed:', e && e.stack ? e.stack : e);
+      res.status(500).json({ error: 'Something went wrong. Please try again.' });
+    }
+  });
+
   app.get('/api/store-reviews', async (req, res) => {
     try {
       if (!req.userEmail) return res.status(401).json({ error: 'Please sign in first.' });
