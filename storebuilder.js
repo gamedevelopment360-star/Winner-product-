@@ -107,15 +107,6 @@ async function askGroqText(prompt, model) {
   return t;
 }
 
-const STYLES = [
-  'editorial luxury: big serif headlines, lots of white space, thin lines, muted warm colours',
-  'playful and bright: rounded shapes, friendly colours, big buttons, soft shadows',
-  'dark tech: near-black background, neon accent colour, sharp cards, glowing buttons',
-  'clean Scandinavian minimal: off-white, one calm accent colour, simple grids',
-  'bold poster style: huge type, strong colour blocks, thick borders, high contrast',
-  'warm organic: earthy tones, soft curves, cozy and natural feeling'
-];
-
 function cleanHtml(raw, allowed) {
   let h = String(raw || '').replace(/```html|```/gi, '').trim();
   const a = h.search(/<!doctype|<html/i);
@@ -191,14 +182,14 @@ module.exports = function (app) {
         realReviews: arr(rev.reviews, 6).map((x) => ({ stars: Number(x && x.stars) || 0, text: t(x && x.text, 400), buyer: t(x && x.buyer, 20), country: t(x && x.country, 4), date: t(x && x.date, 20) }))
       };
       const seed = Math.max(0, Math.min(999, parseInt(b.seed, 10) || 0));
-      const style = STYLES[seed % STYLES.length];
       const prompt =
         'You are a senior web designer. Design ONE mobile-first product page as a single complete HTML document with ALL CSS inside one <style> tag.\n' +
-        'Style direction: ' + style + '. Make the layout clearly different from a standard template: choose your own section order, grid, hero style, card shapes, spacing and type scale.\n' +
+        'You have full creative freedom. Choose any style, colours, layout, section order and mood you feel fits this product. Surprise me. This is design number ' + seed + ', so make it different from a usual template.\n' +
+        'You may rewrite the headlines and text and add your own sections, in any tone you like, but never add new facts about the product.\n' +
         'Rules:\n' +
         '- No JavaScript. No external fonts, files, CDNs or links. System fonts only.\n' +
         '- The ONLY image you may use is exactly this URL: ' + (image || '(none, use CSS colour blocks instead)') + ' . You may repeat it (different sizes, object-fit crops). No other image and no url() except that URL. Use inline SVG or CSS shapes for icons.\n' +
-        '- Use ONLY the content in the JSON below. Do NOT add reviews, ratings, discounts, strike-through prices, "free shipping", guarantees, stock counts, or any claim that is not in the JSON. Skip any section whose content is empty. If realReviews is empty, show a small honest note instead ("Not enough reviews yet").\n' +
+        '- Take all product facts ONLY from the JSON below. Do NOT add reviews, ratings, discounts, strike-through prices, "free shipping", guarantees, stock counts, or any claim that is not in the JSON. Skip any section whose content is empty. If realReviews is empty, show a small honest note instead ("Not enough reviews yet").\n' +
         '- Mobile first, must look good from 360px wide. Do not use position:fixed. Buttons do not need to work.\n' +
         '- Include (when content exists): header with store name, hero with product image and price, benefits, how to start, specs, comparison, real reviews, FAQ using <details>, closing call to action, footer with simple links (text only).\n' +
         'Return ONLY the HTML, starting with <!doctype html>. No explanation.\n\nCONTENT:\n' + JSON.stringify(content);
@@ -237,7 +228,7 @@ module.exports = function (app) {
       const seed = Math.max(0, Math.min(99, parseInt(req.body && req.body.seed, 10) || 0));
       const prompt =
         'You design the look of a small online store. Use ONLY the product names given. Do NOT invent specs, sizes, materials, battery life, ' +
-        'certifications, reviews, discounts, free shipping or guarantees. Keep claims general and honest. Simple English.\n' +
+        'certifications, reviews, discounts, free shipping or guarantees. Keep claims general and honest. Use simple English. You are free to choose any tone, style and wording you like for names, headlines and descriptions.\n' +
         (niche ? 'Store niche: ' + niche + '\n' : '') +
         'Products (numbered from 0):\n' + names.map((n, i) => i + ': ' + n).join('\n') + '\n' +
         'Pick a colour palette that fits these products. Colours must be 6-digit hex like #0F6E56.\n' +
