@@ -8,7 +8,7 @@ async function askGemini(prompt) {
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=' + encodeURIComponent(key), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.7 } }),
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.9 } }),
     signal: AbortSignal.timeout(25000)
   });
   const j = await r.json().catch(() => ({}));
@@ -61,6 +61,17 @@ function cleanDesign(d) {
   };
 }
 
+function cleanPage(g) {
+  g = g || {};
+  const t = (v, n) => String(v || '').slice(0, n);
+  const b = Array.isArray(g.benefits) ? g.benefits.slice(0, 3) : [];
+  return {
+    headline: t(g.headline, 90), subheadline: t(g.subheadline, 220),
+    benefits: b.map((x) => ({ title: t(x && x.title, 50), text: t(x && x.text, 200) })),
+    closingTitle: t(g.closingTitle, 80), closingText: t(g.closingText, 220)
+  };
+}
+
 module.exports = function (app) {
   app.post('/api/store-builder', express.json({ limit: '100kb' }), async (req, res) => {
     try {
@@ -69,6 +80,7 @@ module.exports = function (app) {
       const names = items.map((p) => String((p && p.name) || '').slice(0, 200)).filter(Boolean);
       if (!names.length) return res.status(400).json({ error: 'Pick at least one product.' });
       const niche = String((req.body && req.body.niche) || '').slice(0, 80);
+      const seed = Math.max(0, Math.min(99, parseInt(req.body && req.body.seed, 10) || 0));
       const prompt =
         'You design the look of a small online store. Use ONLY the product names given. Do NOT invent specs, sizes, materials, battery life, ' +
         'certifications, reviews, discounts, free shipping or guarantees. Keep claims general and honest. Simple English.\n' +
@@ -78,8 +90,9 @@ module.exports = function (app) {
         'Return ONLY JSON in this shape: {"storeName":"short brandable name","tagline":"under 10 words",' +
         '"design":{"background":"#hex page background","primary":"#hex button and header colour","font":"modern or classic or friendly",' +
         '"heroTitle":"under 8 words","heroText":"one short honest sentence","buttonText":"2 words"},' +
+        '"page":{"headline":"under 10 words, about product number 0","subheadline":"one honest sentence","benefits":[{"title":"2 to 4 words","text":"one short sentence"},{"title":"2 to 4 words","text":"one short sentence"},{"title":"2 to 4 words","text":"one short sentence"}],"closingTitle":"under 8 words","closingText":"one short sentence"},' +
         '"products":[{"i":0,"title":"clean product title under 70 characters","description":"2 to 3 short sentences"}]}. ' +
-        'One entry per product, same numbers.';
+        'One entry per product, same numbers. The three benefits must only follow from what the name of product 0 says. Design number ' + seed + ': make the colours and words clearly different from other designs.';
       let out = null, last = '';
       for (const fn of [askGemini, (q) => askGroq(q, 'openai/gpt-oss-120b'), (q) => askGroq(q, 'qwen/qwen3.6-27b')]) {
         try { out = parse(await fn(prompt)); if (out && Array.isArray(out.products)) break; out = null; }
@@ -92,6 +105,7 @@ module.exports = function (app) {
         storeName: String(out.storeName || '').slice(0, 60),
         tagline: String(out.tagline || '').slice(0, 120),
         design: cleanDesign(out.design),
+        page: cleanPage(out.page),
         products: names.map((n, i) => ({
           i,
           title: String((byI[i] && byI[i].title) || n).slice(0, 120),
