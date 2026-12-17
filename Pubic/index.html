@@ -813,32 +813,78 @@ $('#shopAll').onclick = () => {
   renderShop();
 };
 
-// store design preview: colours and words come from the AI, photos and prices come from your saved data
-function shopPreview(rows, j) {
-  const d = j.design || {};
+// store design preview: colours and words come from the AI, photos and prices come from your saved data. Nothing is invented (no fake reviews, discounts or shipping claims).
+let shopLayout = 'store', shopSeed = 0;
+function shopPreview(rows, j, layout) {
+  const d = j.design || {}, pg = j.page || {};
   const ok = (c, f) => /^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? c : f;
   const bg = ok(d.background, '#0F1115'), pr = ok(d.primary, '#0F6E56'), tx = ok(d.text, '#f5f5f5'), pt = ok(d.primaryText, '#f5f5f5');
   const fonts = { modern: 'system-ui,Arial,sans-serif', classic: 'Georgia,"Times New Roman",serif', friendly: '"Trebuchet MS",Verdana,sans-serif' };
   const ff = fonts[d.font] || fonts.modern;
   const btn = esc(d.buttonText || 'Buy now');
-  const cards = rows.map((p, i) => {
-    const a = (j.products && j.products[i]) || {};
-    const price = Number(p.suggestedPrice) > 0 ? '$' + Number(p.suggestedPrice).toFixed(2) : 'Price not set';
-    return '<div style="border:1px solid ' + pr + '55;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px">' +
-      (p.image ? '<img src="' + esc(p.image) + '" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#0002">' : '') +
-      '<div style="font-weight:700;font-size:14px;line-height:1.3">' + esc(a.title || p.name) + '</div>' +
-      '<div style="font-size:12px;opacity:.85;line-height:1.4">' + esc(a.description || '') + '</div>' +
-      '<div style="font-weight:700">' + esc(price) + '</div>' +
-      '<div style="background:' + pr + ';color:' + pt + ';text-align:center;padding:9px;border-radius:8px;font-weight:700;font-size:13px">' + btn + '</div></div>';
-  }).join('');
-  return '<div class="meta" style="margin-bottom:6px">Your store design (preview)</div>' +
-    '<div style="background:' + bg + ';color:' + tx + ';font-family:' + ff + ';border-radius:14px;overflow:hidden;margin-bottom:12px">' +
-    '<div style="background:' + pr + ';color:' + pt + ';padding:14px 16px"><div style="font-size:20px;font-weight:700">' + esc(j.storeName || 'Your store') + '</div>' +
-    '<div style="font-size:13px;opacity:.9">' + esc(j.tagline || '') + '</div></div>' +
-    '<div style="padding:22px 16px;text-align:center"><div style="font-size:22px;font-weight:700;line-height:1.25">' + esc(d.heroTitle || '') + '</div>' +
-    '<div style="font-size:14px;opacity:.85;margin:8px 0 14px">' + esc(d.heroText || '') + '</div>' +
-    '<span style="display:inline-block;background:' + pr + ';color:' + pt + ';padding:10px 20px;border-radius:8px;font-weight:700">' + btn + '</span></div>' +
-    '<div style="padding:0 12px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + cards + '</div></div>';
+  const store = esc(j.storeName || 'Your store');
+  const wrap = (inner) => '<div style="background:' + bg + ';color:' + tx + ';font-family:' + ff + ';border-radius:14px;overflow:hidden;margin-bottom:12px">' + inner + '</div>';
+  const bt = (extra) => '<div style="background:' + pr + ';color:' + pt + ';text-align:center;padding:12px;border-radius:8px;font-weight:700;' + (extra || '') + '">' + btn + '</div>';
+  const foot = '<div style="padding:14px 16px;font-size:12px;opacity:.7;text-align:center">&copy; ' + new Date().getFullYear() + ' ' + store + '</div>';
+  if (layout === 'store') {
+    const cards = rows.map((p, i) => {
+      const a = (j.products && j.products[i]) || {};
+      const price = Number(p.suggestedPrice) > 0 ? '$' + Number(p.suggestedPrice).toFixed(2) : 'Price not set';
+      return '<div style="border:1px solid ' + pr + '55;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px">' +
+        (p.image ? '<img src="' + esc(p.image) + '" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#0002">' : '') +
+        '<div style="font-weight:700;font-size:14px;line-height:1.3">' + esc(a.title || p.name) + '</div>' +
+        '<div style="font-size:12px;opacity:.85;line-height:1.4">' + esc(a.description || '') + '</div>' +
+        '<div style="font-weight:700">' + esc(price) + '</div>' + bt('font-size:13px;padding:9px') + '</div>';
+    }).join('');
+    return wrap('<div style="background:' + pr + ';color:' + pt + ';padding:14px 16px"><div style="font-size:20px;font-weight:700">' + store + '</div>' +
+      '<div style="font-size:13px;opacity:.9">' + esc(j.tagline || '') + '</div></div>' +
+      '<div style="padding:22px 16px;text-align:center"><div style="font-size:22px;font-weight:700;line-height:1.25">' + esc(d.heroTitle || '') + '</div>' +
+      '<div style="font-size:14px;opacity:.85;margin:8px 0 14px">' + esc(d.heroText || '') + '</div>' +
+      '<span style="display:inline-block;background:' + pr + ';color:' + pt + ';padding:10px 20px;border-radius:8px;font-weight:700">' + btn + '</span></div>' +
+      '<div style="padding:0 12px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + cards + '</div>') ;
+  }
+  // one-product page layouts use the first ticked product
+  const p = rows[0], a = (j.products && j.products[0]) || {};
+  const price = Number(p.suggestedPrice) > 0 ? '$' + Number(p.suggestedPrice).toFixed(2) : 'Price not set';
+  const img = p.image ? '<img src="' + esc(p.image) + '" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#0002;display:block">' : '';
+  const title = esc(a.title || p.name);
+  const bens = (pg.benefits || []).filter((x) => x && (x.title || x.text));
+  const head = pg.headline ? esc(pg.headline) : title;
+  if (layout === 'classic') {
+    return wrap('<div style="padding:12px 16px;text-align:center;font-size:20px;font-weight:700;border-bottom:1px solid ' + pr + '55">' + store + '</div>' +
+      '<div style="padding:14px">' + img + '</div>' +
+      '<div style="padding:0 16px 16px"><div style="font-size:22px;font-weight:700;line-height:1.25">' + title + '</div>' +
+      '<div style="font-size:20px;font-weight:700;margin:6px 0">' + esc(price) + '</div>' +
+      '<div style="font-size:14px;opacity:.85;line-height:1.5;margin-bottom:12px">' + esc(pg.subheadline || a.description || '') + '</div>' + bt() + '</div>' +
+      bens.map((x) => '<div style="padding:12px 16px;border-top:1px solid ' + pr + '33"><div style="font-weight:700">' + esc(x.title) + '</div><div style="font-size:13px;opacity:.85;margin-top:2px">' + esc(x.text) + '</div></div>').join('') +
+      '<div style="background:' + pr + ';color:' + pt + ';padding:20px 16px;text-align:center"><div style="font-size:18px;font-weight:700">' + esc(pg.closingTitle || '') + '</div><div style="font-size:13px;margin:6px 0 12px;opacity:.9">' + esc(pg.closingText || '') + '</div>' +
+      '<span style="display:inline-block;background:' + pt + ';color:' + pr + ';padding:10px 20px;border-radius:8px;font-weight:700">' + btn + '</span></div>' + foot);
+  }
+  if (layout === 'bold') {
+    return wrap('<div style="background:' + pr + ';color:' + pt + ';padding:22px 16px 28px"><div style="font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.85">' + store + '</div>' +
+      '<div style="font-size:28px;font-weight:800;line-height:1.15;margin:10px 0">' + head + '</div>' +
+      '<div style="font-size:14px;opacity:.9;margin-bottom:14px">' + esc(pg.subheadline || '') + '</div>' + img +
+      '<div style="font-size:22px;font-weight:800;margin-top:12px">' + esc(price) + '</div></div>' +
+      '<div style="padding:16px;display:grid;gap:10px">' + bens.map((x) => '<div style="border:2px solid ' + pr + ';border-radius:12px;padding:12px"><div style="font-weight:800">' + esc(x.title) + '</div><div style="font-size:13px;opacity:.85;margin-top:2px">' + esc(x.text) + '</div></div>').join('') + bt('font-size:16px;padding:14px') + '</div>' +
+      '<div style="padding:4px 16px 18px;text-align:center"><div style="font-size:18px;font-weight:800">' + esc(pg.closingTitle || '') + '</div><div style="font-size:13px;opacity:.85;margin-top:4px">' + esc(pg.closingText || '') + '</div></div>' + foot);
+  }
+  // minimal
+  return wrap('<div style="padding:26px 20px;text-align:center"><div style="font-size:13px;letter-spacing:.2em;text-transform:uppercase;opacity:.7">' + store + '</div>' +
+    '<div style="margin:18px 0">' + img + '</div>' +
+    '<div style="font-size:24px;font-weight:300;line-height:1.25">' + head + '</div>' +
+    '<div style="font-size:14px;opacity:.8;margin:10px 0 6px;line-height:1.6">' + esc(pg.subheadline || '') + '</div>' +
+    '<div style="font-size:18px;margin:10px 0 16px">' + esc(price) + '</div>' +
+    '<div style="border:1.5px solid ' + pr + ';color:' + pr + ';padding:12px;border-radius:999px;font-weight:600">' + btn + '</div></div>' +
+    bens.map((x) => '<div style="padding:14px 20px;border-top:1px solid ' + tx + '22;text-align:center"><div style="font-weight:600">' + esc(x.title) + '</div><div style="font-size:13px;opacity:.75;margin-top:2px">' + esc(x.text) + '</div></div>').join('') + foot);
+}
+function shopFrame(rows, j) {
+  const labs = [['store', 'Store'], ['classic', 'Classic page'], ['bold', 'Bold page'], ['minimal', 'Minimal page']];
+  const chips = labs.map((l) => '<button type="button" class="btn ' + (shopLayout === l[0] ? '' : 'alt') + '" data-lay="' + l[0] + '" style="padding:8px 12px;font-size:13px">' + l[1] + '</button>').join('');
+  return '<div class="meta" style="margin-bottom:6px">Your store design (preview). Tap a layout to switch.</div>' +
+    '<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">' + chips + '</div>' +
+    '<div class="meta" style="margin-bottom:8px">The page layouts use the first product you ticked.</div>' +
+    '<div id="shopPrev">' + shopPreview(rows, j, shopLayout) + '</div>' +
+    '<div class="row"><button class="btn alt" id="shopNew" type="button">New AI design</button><button class="btn" id="shopDl" type="button">Download for Shopify</button></div>';
 }
 $('#shopBuild').onclick = async () => {
   const rows = shopList.filter((_, i) => shopSel.has(i)).slice(0, 10);
@@ -847,15 +893,23 @@ $('#shopBuild').onclick = async () => {
   out.style.display = 'block'; out.className = 'msg'; out.textContent = 'AI is writing your store… this can take up to 40 seconds.';
   btn.disabled = true;
   try {
-    const j = await postJson('/api/store-builder', { products: rows.map((p) => ({ name: p.name })) });
+    shopSeed++;
+    const j = await postJson('/api/store-builder', { products: rows.map((p) => ({ name: p.name })), seed: shopSeed });
     shopBuilt = { rows, ai: j };
     out.className = '';
-    out.innerHTML = shopPreview(rows, j) + '<div class="row"><button class="btn" id="shopDl" type="button">Download for Shopify</button></div>';
+    out.innerHTML = shopFrame(rows, j);
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { out.className = 'msg err'; out.textContent = e.message; }
   btn.disabled = !shopSel.size;
 };
 $('#shopOut').addEventListener('click', (e) => {
+  const t = e.target;
+  if (t && t.getAttribute && t.getAttribute('data-lay') && shopBuilt) {
+    shopLayout = t.getAttribute('data-lay');
+    $('#shopOut').innerHTML = shopFrame(shopBuilt.rows, shopBuilt.ai);
+    return;
+  }
+  if (t && t.id === 'shopNew') { $('#shopBuild').click(); return; }
   if (!e.target || e.target.id !== 'shopDl' || !shopBuilt) return;
   const used = new Set();
   const store = shopBuilt.ai.storeName || '';
