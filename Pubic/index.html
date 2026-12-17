@@ -814,7 +814,7 @@ $('#shopAll').onclick = () => {
 };
 
 // store design preview: colours and words come from the AI, photos and prices come from your saved data. Nothing is invented (no fake reviews, discounts or shipping claims).
-let shopLayout = 'store', shopSeed = 0;
+let shopLayout = 'custom', shopSeed = 0;
 function shopPreview(rows, j, layout, rev) {
   const d = j.design || {}, pg = j.page || {};
   const ok = (c, f) => /^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? c : f;
@@ -902,13 +902,36 @@ function shopPreview(rows, j, layout, rev) {
   return wrap(html);
 }
 function shopFrame(rows, j) {
-  const labs = [['store', 'Store'], ['classic', 'Classic page'], ['bold', 'Bold page'], ['minimal', 'Minimal page']];
+  const labs = [['custom', 'Gemini design'], ['store', 'Store'], ['classic', 'Classic page'], ['bold', 'Bold page'], ['minimal', 'Minimal page']];
   const chips = labs.map((l) => '<button type="button" class="btn ' + (shopLayout === l[0] ? '' : 'alt') + '" data-lay="' + l[0] + '" style="padding:8px 12px;font-size:13px">' + l[1] + '</button>').join('');
+  let body;
+  if (shopLayout === 'custom') {
+    const c = shopBuilt && shopBuilt.custom;
+    if (c && c.html) {
+      body = '<iframe sandbox="" srcdoc="' + esc(c.html) + '" title="Gemini store design" style="width:100%;height:640px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:10px"></iframe>' +
+        '<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn alt" id="shopOpen" type="button">Open full page</button><button class="btn alt" id="shopDlHtml" type="button">Download design (.html)</button></div>';
+    } else if (c && c.err) body = '<div class="msg err">' + esc(c.err) + '</div>';
+    else body = '<div class="msg">Gemini is designing your page… this can take up to 60 seconds.</div>';
+  } else body = '<div class="meta" style="margin-bottom:8px">The page layouts use the first product you ticked.</div><div id="shopPrev">' + shopPreview(rows, j, shopLayout, shopBuilt && shopBuilt.rev) + '</div>';
   return '<div class="meta" style="margin-bottom:6px">Your store design (preview). Tap a layout to switch.</div>' +
-    '<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">' + chips + '</div>' +
-    '<div class="meta" style="margin-bottom:8px">The page layouts use the first product you ticked.</div>' +
-    '<div id="shopPrev">' + shopPreview(rows, j, shopLayout, shopBuilt && shopBuilt.rev) + '</div>' +
-    '<div class="row"><button class="btn alt" id="shopNew" type="button">New AI design</button><button class="btn" id="shopDl" type="button">Download for Shopify</button></div>';
+    '<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">' + chips + '</div>' + body +
+    '<div class="row" style="margin-top:10px"><button class="btn alt" id="shopNew" type="button">New AI design</button><button class="btn" id="shopDl" type="button">Download for Shopify</button></div>';
+}
+let shopCSeed = 0;
+async function shopGenCustom() {
+  if (!shopBuilt) return;
+  const p = shopBuilt.rows[0], ai = shopBuilt.ai, a = (ai.products && ai.products[0]) || {};
+  shopBuilt.custom = null; shopCSeed++;
+  $('#shopOut').innerHTML = shopFrame(shopBuilt.rows, shopBuilt.ai);
+  try {
+    const img = p.image ? (String(p.image).indexOf('//') === 0 ? 'https:' + p.image : p.image) : '';
+    const j = await postJson('/api/store-design-html', {
+      store: ai.storeName, tagline: ai.tagline, title: a.title || p.name, price: Number(p.suggestedPrice) || 0, image: img,
+      page: ai.page || {}, buttonText: (ai.design && ai.design.buttonText) || 'Buy now', rev: shopBuilt.rev || null, seed: shopCSeed
+    });
+    shopBuilt.custom = { html: j.html };
+  } catch (e) { shopBuilt.custom = { err: e.message }; }
+  if (shopLayout === 'custom' && shopBuilt) $('#shopOut').innerHTML = shopFrame(shopBuilt.rows, shopBuilt.ai);
 }
 $('#shopBuild').onclick = async () => {
   const rows = shopList.filter((_, i) => shopSel.has(i)).slice(0, 10);
@@ -926,6 +949,7 @@ $('#shopBuild').onclick = async () => {
     } catch (e) {}
     out.className = '';
     out.innerHTML = shopFrame(rows, j);
+    if (shopLayout === 'custom') shopGenCustom();
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { out.className = 'msg err'; out.textContent = e.message; }
   btn.disabled = !shopSel.size;
@@ -935,9 +959,18 @@ $('#shopOut').addEventListener('click', (e) => {
   if (t && t.getAttribute && t.getAttribute('data-lay') && shopBuilt) {
     shopLayout = t.getAttribute('data-lay');
     $('#shopOut').innerHTML = shopFrame(shopBuilt.rows, shopBuilt.ai);
+    if (shopLayout === 'custom' && !shopBuilt.custom) shopGenCustom();
     return;
   }
-  if (t && t.id === 'shopNew') { $('#shopBuild').click(); return; }
+  if (t && t.id === 'shopNew') { if (shopLayout === 'custom') shopGenCustom(); else $('#shopBuild').click(); return; }
+  if (t && (t.id === 'shopOpen' || t.id === 'shopDlHtml') && shopBuilt && shopBuilt.custom && shopBuilt.custom.html) {
+    const blob = new Blob([shopBuilt.custom.html], { type: 'text/html;charset=utf-8' });
+    const u = URL.createObjectURL(blob);
+    if (t.id === 'shopOpen') window.open(u, '_blank');
+    else { const a = document.createElement('a'); a.href = u; a.download = 'store-design.html'; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(() => URL.revokeObjectURL(u), 60000);
+    return;
+  }
   if (!e.target || e.target.id !== 'shopDl' || !shopBuilt) return;
   const used = new Set();
   const store = shopBuilt.ai.storeName || '';
