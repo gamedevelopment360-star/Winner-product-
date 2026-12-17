@@ -190,7 +190,9 @@ module.exports = function (app) {
         '- No JavaScript. No external fonts, files, CDNs or links. System fonts only.\n' +
         '- The ONLY image you may use is exactly this URL: ' + (image || '(none, use CSS colour blocks instead)') + ' . You may repeat it (different sizes, object-fit crops). No other image and no url() except that URL. Use inline SVG or CSS shapes for icons.\n' +
         '- Take all product facts ONLY from the JSON below. Do NOT add reviews, ratings, discounts, strike-through prices, "free shipping", guarantees, stock counts, or any claim that is not in the JSON. Skip any section whose content is empty. If realReviews is empty, show a small honest note instead ("Not enough reviews yet").\n' +
+        '- No health or medical claims: never say the product treats, heals, cures, prevents or relieves pain, tension or any condition, or improves blood flow, sleep, posture, weight, skin or any body function. Remove or reword any such claim found in the JSON.\n' +
         '- Mobile first, must look good from 360px wide. Do not use position:fixed. Buttons do not need to work.\n' +
+        '- Keep the CSS short so the whole page gets finished. The page is NOT complete unless it has every part listed next. Do not leave any out, shorten lists or stop early (skip a part only if its content is empty). You may choose the order and look.\n' +
         '- Include (when content exists): header with store name, hero with product image and price, benefits, how to start, specs, comparison, real reviews, FAQ using <details>, closing call to action, footer with simple links (text only).\n' +
         'Return ONLY the HTML, starting with <!doctype html>. No explanation.\n\nCONTENT:\n' + JSON.stringify(content);
       let html = '', last = '';
@@ -228,7 +230,7 @@ module.exports = function (app) {
       const seed = Math.max(0, Math.min(99, parseInt(req.body && req.body.seed, 10) || 0));
       const prompt =
         'You design the look of a small online store. Use ONLY the product names given. Do NOT invent specs, sizes, materials, battery life, ' +
-        'certifications, reviews, discounts, free shipping or guarantees. Keep claims general and honest. Use simple English. You are free to choose any tone, style and wording you like for names, headlines and descriptions.\n' +
+        'certifications, reviews, discounts, free shipping or guarantees. Keep claims general and honest. No health or medical claims: never say the product treats, heals, cures, prevents or relieves pain, tension or any condition, or improves blood flow, sleep, posture, weight, skin or any body function. This applies to every field. Use simple English. You are free to choose any tone, style and wording you like for names, headlines and descriptions.\n' +
         (niche ? 'Store niche: ' + niche + '\n' : '') +
         'Products (numbered from 0):\n' + names.map((n, i) => i + ': ' + n).join('\n') + '\n' +
         'Pick a colour palette that fits these products. Colours must be 6-digit hex like #0F6E56.\n' +
