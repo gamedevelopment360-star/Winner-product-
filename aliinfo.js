@@ -1,5 +1,6 @@
-// TEST ONLY (admin): shows the SHAPE of what AliExpress DataHub returns for one product.
-// Open: /api/ali-shape?itemId=3256813118957584&kind=detail&v=2   (kind = detail or review)
+// TEST ONLY (signed-in accounts): shows the SHAPE of what AliExpress DataHub returns for one product.
+// Open: /api/ali-shape?itemId=3256813118957584&kind=detail&v=6   (kind = detail or review)
+// Delete this file after the test.
 function shape(v, path, out, depth) {
   if (out.length >= 160) return;
   if (v === null || v === undefined) { out.push(path + ': null'); return; }
@@ -19,8 +20,7 @@ function shape(v, path, out, depth) {
 module.exports = function (app) {
   app.get('/api/ali-shape', async (req, res) => {
     try {
-      const admins = String(process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
-      if (!req.userEmail || admins.indexOf(String(req.userEmail).toLowerCase()) < 0) return res.status(403).type('text').send('Admin only.');
+      if (!req.userEmail) return res.status(401).type('text').send('Please sign in first.');
       const key = process.env.RAPIDAPI_KEY;
       if (!key) return res.status(500).type('text').send('No RAPIDAPI_KEY.');
       const id = String(req.query.itemId || '').replace(/\D/g, '');
@@ -28,7 +28,7 @@ module.exports = function (app) {
       const kind = req.query.kind === 'review' ? 'review' : 'detail';
       const v = ['2', '3', '6'].indexOf(String(req.query.v)) >= 0 ? String(req.query.v) : '2';
       const path = kind === 'review' ? 'item_review' : 'item_detail_' + v;
-      const url = 'https://aliexpress-datahub.p.rapidapi.com/' + path + '?itemId=' + id + (kind === 'review' ? '&page=1' : '');
+      const url = 'https://aliexpress-datahub.p.rapidapi.com/' + path + '?itemId=' + id + (kind === 'review' ? '&page=1' : '&region=US&currency=USD&locale=en_US');
       const r = await fetch(url, { headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': 'aliexpress-datahub.p.rapidapi.com' }, signal: AbortSignal.timeout(30000) });
       const text = await r.text();
       let j; try { j = JSON.parse(text); } catch (e) { return res.type('text').send('HTTP ' + r.status + ' (not JSON): ' + text.slice(0, 400)); }
