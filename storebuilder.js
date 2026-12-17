@@ -76,7 +76,50 @@ function cleanPage(g) {
   };
 }
 
+const revCache = new Map(); // itemId -> { t, data }  (saves your RapidAPI quota: 1 hour)
+
+async function loadReviews(id) {
+  const hit = revCache.get(id);
+  if (hit && Date.now() - hit.t < 3600000) return hit.data;
+  const key = process.env.RAPIDAPI_KEY;
+  if (!key) return { error: 'no key' };
+  const r = await fetch('https://aliexpress-datahub.p.rapidapi.com/item_review?itemId=' + id + '&page=1', {
+    headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': 'aliexpress-datahub.p.rapidapi.com' },
+    signal: AbortSignal.timeout(25000)
+  });
+  const j = await r.json().catch(() => null);
+  const res = j && j.result;
+  if (!res || !res.status || res.status.data !== 'success') return { error: 'unavailable' };
+  const st = (res.base && res.base.reviewStats) || {};
+  const list = Array.isArray(res.resultList) ? res.resultList : [];
+  const data = {
+    average: Number(st.evarageStar || st.averageStar || 0) || 0,
+    total: Number(st.totalNum || 0) || 0,
+    reviews: list.map((x) => ({
+      stars: Number(x && x.review && x.review.reviewStarts) || 0,
+      text: String((x && x.review && x.review.reviewContent) || '').slice(0, 400),
+      date: String((x && x.review && x.review.reviewDate) || '').slice(0, 20),
+      buyer: String((x && x.buyer && x.buyer.buyerTitle) || '').slice(0, 20),
+      country: String((x && x.buyer && x.buyer.buyerCountry) || '').slice(0, 4)
+    })).filter((x) => x.text).slice(0, 6)
+  };
+  revCache.set(id, { t: Date.now(), data });
+  return data;
+}
+
 module.exports = function (app) {
+  app.get('/api/store-reviews', async (req, res) => {
+    try {
+      if (!req.userEmail) return res.status(401).json({ error: 'Please sign in first.' });
+      const id = String(req.query.itemId || '').replace(/\D/g, '');
+      if (!id) return res.status(400).json({ error: 'No product id.' });
+      res.json(await loadReviews(id));
+    } catch (e) {
+      console.error('store-reviews failed:', e && e.message ? e.message : e);
+      res.json({ error: 'unavailable' });
+    }
+  });
+
   app.post('/api/store-builder', express.json({ limit: '100kb' }), async (req, res) => {
     try {
       if (!req.userEmail) return res.status(401).json({ error: 'Please sign in first.' });
