@@ -815,7 +815,7 @@ $('#shopAll').onclick = () => {
 
 // store design preview: colours and words come from the AI, photos and prices come from your saved data. Nothing is invented (no fake reviews, discounts or shipping claims).
 let shopLayout = 'store', shopSeed = 0;
-function shopPreview(rows, j, layout) {
+function shopPreview(rows, j, layout, rev) {
   const d = j.design || {}, pg = j.page || {};
   const ok = (c, f) => /^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? c : f;
   const bg = ok(d.background, '#0F1115'), pr = ok(d.primary, '#0F6E56'), tx = ok(d.text, '#f5f5f5'), pt = ok(d.primaryText, '#f5f5f5');
@@ -852,6 +852,10 @@ function shopPreview(rows, j, layout) {
   const thumbs = imgs.length > 1 ? '<div style="display:flex;gap:8px;margin-top:8px;overflow-x:auto">' + imgs.map((u) => '<img src="' + esc(u) + '" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none;background:#0002">').join('') + '</div>' : '';
   const title = esc(a.title || p.name);
   const head = pg.headline ? esc(pg.headline) : title;
+  const starStr = (n) => { const k = Math.max(0, Math.min(5, Math.round(n))); return '<span style="color:#f5a623">' + '&#9733;'.repeat(k) + '</span><span style="opacity:.35">' + '&#9733;'.repeat(5 - k) + '</span>'; };
+  const ratingLine = rev && rev.total > 0 && rev.average > 0
+    ? '<div style="font-size:14px;margin:4px 0">' + starStr(rev.average) + ' <b>' + Number(rev.average).toFixed(1) + '</b> <span style="opacity:.75">(' + rev.total + ' rating' + (rev.total === 1 ? '' : 's') + ' on AliExpress)</span></div>'
+    : '<div style="font-size:12px;opacity:.6;margin:4px 0">Not enough ratings yet</div>';
   const L = layout === 'bold' ? { hs: 'font-size:24px;font-weight:800;', rad: 14, tint: pr + '22', border: '2px solid ' + pr, eb: true }
     : layout === 'minimal' ? { hs: 'font-size:22px;font-weight:300;', rad: 4, tint: 'transparent', border: '1px solid ' + tx + '22', eb: false }
     : { hs: 'font-size:22px;font-weight:700;', rad: 10, tint: pr + '12', border: '1px solid ' + pr + '44', eb: false };
@@ -863,10 +867,10 @@ function shopPreview(rows, j, layout) {
   const top = layout === 'bold'
     ? '<div style="background:' + pr + ';color:' + pt + ';padding:20px 16px 24px"><div style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.85">' + store + '</div>' +
       '<div style="font-size:28px;font-weight:800;line-height:1.15;margin:10px 0">' + head + '</div><div style="font-size:14px;opacity:.9;margin-bottom:14px">' + esc(pg.subheadline || '') + '</div>' + mainImg + thumbs +
-      '<div style="font-size:22px;font-weight:800;margin:12px 0 10px">' + esc(price) + '</div>' + '<div style="background:' + pt + ';color:' + pr + ';text-align:center;padding:14px;border-radius:8px;font-weight:800">' + btn + '</div></div>'
+      '<div style="font-size:22px;font-weight:800;margin:12px 0 4px">' + esc(price) + '</div>' + ratingLine + '<div style="height:6px"></div>' + '<div style="background:' + pt + ';color:' + pr + ';text-align:center;padding:14px;border-radius:8px;font-weight:800">' + btn + '</div></div>'
     : store1 + '<div style="padding:14px 16px;' + al + '">' + mainImg + thumbs +
       '<div style="' + L.hs + 'line-height:1.25;margin-top:14px">' + head + '</div>' +
-      '<div style="font-size:20px;font-weight:700;margin:6px 0">' + esc(price) + '</div>' +
+      '<div style="font-size:20px;font-weight:700;margin:6px 0">' + esc(price) + '</div>' + ratingLine +
       '<div style="font-size:14px;opacity:.85;line-height:1.5;margin-bottom:12px">' + esc(pg.subheadline || a.description || '') + '</div>' +
       (layout === 'minimal' ? '<div style="border:1.5px solid ' + pr + ';color:' + pr + ';padding:12px;border-radius:999px;font-weight:600">' + btn + '</div>' : bt()) + '</div>';
   const card = (x) => '<div style="border:' + L.border + ';border-radius:' + L.rad + 'px;padding:12px;margin-bottom:10px;text-align:left"><div style="display:flex;gap:10px;align-items:flex-start">' +
@@ -883,7 +887,11 @@ function shopPreview(rows, j, layout) {
     (steps.length ? sec('Getting started', 'How to start', steps.map((x, i) => '<div style="border-bottom:1px solid ' + tx + '22;padding:10px 0;text-align:left"><div style="font-weight:700"><span style="display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:6px;background:' + pr + ';color:' + pt + ';font-size:12px;margin-right:8px">0' + (i + 1) + '</span>' + esc(x.title) + '</div><div style="font-size:13px;opacity:.85;margin:6px 0 0 34px;line-height:1.45">' + esc(x.text) + '</div></div>').join(''), false) : '') +
     (specs.length ? sec('Specifications', 'The details', specs.map((x) => '<div style="' + row + '"><span style="opacity:.7">' + esc(x.label) + '</span><span style="text-align:right">' + esc(x.value) + '</span></div>').join(''), true) : '') +
     (cmp.length ? sec('Comparison', 'Why this one', '<div style="' + row + 'font-weight:700"><span>Feature</span><span>This product / Basic ones</span></div>' + cmp.map((x) => '<div style="' + row + '"><span>' + esc(x.feature) + '</span><span style="white-space:nowrap">&#10003; / ' + (x.others ? '&#10003;' : '&#8212;') + '</span></div>').join(''), false) : '') +
-    sec('Reviews', 'What buyers say', '<div style="border:1.5px dashed ' + tx + '55;border-radius:' + L.rad + 'px;padding:18px;font-size:13px;opacity:.8">Real customer reviews will show here once your store has them.</div>', true) +
+    sec('Reviews', 'What buyers say', (rev && rev.reviews && rev.reviews.length
+      ? rev.reviews.map((x) => '<div style="border:' + L.border + ';border-radius:' + L.rad + 'px;padding:12px;margin-bottom:10px;text-align:left"><div>' + starStr(x.stars) + '</div>' +
+        '<div style="font-size:14px;line-height:1.5;margin:6px 0">' + esc(x.text) + '</div>' +
+        '<div style="font-size:12px;opacity:.7">' + esc(x.buyer) + (x.country ? ' &middot; ' + esc(x.country) : '') + (x.date ? ' &middot; ' + esc(x.date) : '') + '</div></div>').join('')
+      : '<div style="border:1.5px dashed ' + tx + '55;border-radius:' + L.rad + 'px;padding:18px;font-size:13px;opacity:.8">' + (rev && rev.total > 0 ? 'This product has ' + rev.total + ' rating' + (rev.total === 1 ? '' : 's') + ' on AliExpress but no written comments yet.' : 'Not enough reviews yet.') + '</div>'), true) +
     (faq.length ? sec('FAQ', 'Frequently asked questions', faq.map((x) => '<details style="border-bottom:1px solid ' + tx + '22;padding:10px 0;text-align:left"><summary style="cursor:pointer;font-weight:600">' + esc(x.q) + '</summary><div style="font-size:13px;opacity:.85;margin-top:6px;line-height:1.45">' + esc(x.a) + '</div></details>').join(''), false) : '') +
     '<div style="background:' + pr + ';color:' + pt + ';padding:24px 16px;text-align:center"><div style="font-size:20px;font-weight:700">' + esc(pg.closingTitle || '') + '</div><div style="font-size:13px;margin:6px 0 14px;opacity:.9">' + esc(pg.closingText || '') + '</div>' +
     '<span style="display:inline-block;background:' + pt + ';color:' + pr + ';padding:11px 22px;border-radius:8px;font-weight:700">' + btn + '</span></div>' +
@@ -899,7 +907,7 @@ function shopFrame(rows, j) {
   return '<div class="meta" style="margin-bottom:6px">Your store design (preview). Tap a layout to switch.</div>' +
     '<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">' + chips + '</div>' +
     '<div class="meta" style="margin-bottom:8px">The page layouts use the first product you ticked.</div>' +
-    '<div id="shopPrev">' + shopPreview(rows, j, shopLayout) + '</div>' +
+    '<div id="shopPrev">' + shopPreview(rows, j, shopLayout, shopBuilt && shopBuilt.rev) + '</div>' +
     '<div class="row"><button class="btn alt" id="shopNew" type="button">New AI design</button><button class="btn" id="shopDl" type="button">Download for Shopify</button></div>';
 }
 $('#shopBuild').onclick = async () => {
@@ -911,7 +919,11 @@ $('#shopBuild').onclick = async () => {
   try {
     shopSeed++;
     const j = await postJson('/api/store-builder', { products: rows.map((p) => ({ name: p.name })), seed: shopSeed });
-    shopBuilt = { rows, ai: j };
+    shopBuilt = { rows, ai: j, rev: null };
+    try {
+      const pid = String(rows[0].pid || '');
+      if (/^ali_\d+$/.test(pid)) { const rv = await api('/api/store-reviews?itemId=' + pid.slice(4)); if (rv && !rv.error) shopBuilt.rev = rv; }
+    } catch (e) {}
     out.className = '';
     out.innerHTML = shopFrame(rows, j);
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
