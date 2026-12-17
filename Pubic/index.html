@@ -856,50 +856,64 @@ function shopPreview(rows, j, layout, rev) {
   const ratingLine = rev && rev.total > 0 && rev.average > 0
     ? '<div style="font-size:14px;margin:4px 0">' + starStr(rev.average) + ' <b>' + Number(rev.average).toFixed(1) + '</b> <span style="opacity:.75">(' + rev.total + ' rating' + (rev.total === 1 ? '' : 's') + ' on AliExpress)</span></div>'
     : '<div style="font-size:12px;opacity:.6;margin:4px 0">Not enough ratings yet</div>';
-  const L = layout === 'bold' ? { hs: 'font-size:24px;font-weight:800;', rad: 14, tint: pr + '22', border: '2px solid ' + pr, eb: true }
-    : layout === 'minimal' ? { hs: 'font-size:22px;font-weight:300;', rad: 4, tint: 'transparent', border: '1px solid ' + tx + '22', eb: false }
-    : { hs: 'font-size:22px;font-weight:700;', rad: 10, tint: pr + '12', border: '1px solid ' + pr + '44', eb: false };
-  const al = layout === 'minimal' ? 'text-align:center;' : '';
-  const sec = (eyebrow, heading, inner, shade) => '<div style="padding:22px 16px;' + (shade ? 'background:' + L.tint + ';' : '') + al + '">' +
-    '<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7">' + esc(eyebrow) + '</div>' +
-    '<div style="' + L.hs + 'line-height:1.2;margin:4px 0 14px">' + esc(heading) + '</div>' + inner + '</div>';
-  const store1 = '<div style="padding:12px 16px;font-size:20px;font-weight:700;text-align:center;border-bottom:' + L.border + '">' + store + '</div>';
-  const top = layout === 'bold'
-    ? '<div style="background:' + pr + ';color:' + pt + ';padding:20px 16px 24px"><div style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.85">' + store + '</div>' +
-      '<div style="font-size:28px;font-weight:800;line-height:1.15;margin:10px 0">' + head + '</div><div style="font-size:14px;opacity:.9;margin-bottom:14px">' + esc(pg.subheadline || '') + '</div>' + mainImg + thumbs +
-      '<div style="font-size:22px;font-weight:800;margin:12px 0 4px">' + esc(price) + '</div>' + ratingLine + '<div style="height:6px"></div>' + '<div style="background:' + pt + ';color:' + pr + ';text-align:center;padding:14px;border-radius:8px;font-weight:800">' + btn + '</div></div>'
-    : store1 + '<div style="padding:14px 16px;' + al + '">' + mainImg + thumbs +
-      '<div style="' + L.hs + 'line-height:1.25;margin-top:14px">' + head + '</div>' +
-      '<div style="font-size:20px;font-weight:700;margin:6px 0">' + esc(price) + '</div>' + ratingLine +
-      '<div style="font-size:14px;opacity:.85;line-height:1.5;margin-bottom:12px">' + esc(pg.subheadline || a.description || '') + '</div>' +
-      (layout === 'minimal' ? '<div style="border:1.5px solid ' + pr + ';color:' + pr + ';padding:12px;border-radius:999px;font-weight:600">' + btn + '</div>' : bt()) + '</div>';
-  const card = (x) => '<div style="border:' + L.border + ';border-radius:' + L.rad + 'px;padding:12px;margin-bottom:10px;text-align:left"><div style="display:flex;gap:10px;align-items:flex-start">' +
-    '<span style="flex:none;width:24px;height:24px;border-radius:50%;background:' + pr + ';color:' + pt + ';display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">&#10003;</span>' +
-    '<div><div style="font-weight:700">' + esc(x.title) + '</div><div style="font-size:13px;opacity:.85;margin-top:2px;line-height:1.45">' + esc(x.text) + '</div></div></div></div>';
   const benefits = (pg.benefits || []).filter((x) => x && (x.title || x.text));
   const steps = (pg.steps || []).filter((x) => x && (x.title || x.text));
   const specs = (pg.specs || []).filter((x) => x && x.label);
   const cmp = (pg.compare || []).filter((x) => x && x.feature);
   const faq = (pg.faq || []).filter((x) => x && x.q);
-  const row = 'display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid ' + tx + '22;font-size:14px;text-align:left';
+  const sub = esc(pg.subheadline || a.description || '');
+  // each layout has its own colours, font and structure
+  const T = layout === 'bold' ? { bg: '#0b0b0b', tx: '#ffffff', ff: 'Impact,"Arial Black",system-ui,sans-serif', line: '#333' }
+    : layout === 'minimal' ? { bg: '#ffffff', tx: '#111111', ff: 'system-ui,Arial,sans-serif', line: '#e5e5e5' }
+    : { bg: '#f6f0e4', tx: '#2b2118', ff: 'Georgia,"Times New Roman",serif', line: '#c9b99b' };
+  const body = 'font-family:system-ui,Arial,sans-serif;font-size:14px;line-height:1.55;';
+  const each = (list, fn) => list.map(fn).join('');
+  const button = layout === 'bold'
+    ? '<div style="background:' + pr + ';color:' + pt + ';padding:18px;text-align:center;font-size:20px;text-transform:uppercase">' + btn + ' &rarr;</div>'
+    : layout === 'minimal'
+    ? '<div style="text-align:center"><span style="display:inline-block;background:#111;color:#fff;padding:11px 34px;border-radius:999px;font-size:13px">' + btn + '</span></div>'
+    : '<div style="border:3px double ' + T.tx + ';padding:12px;text-align:center;font-weight:700;letter-spacing:.12em;text-transform:uppercase">' + btn + '</div>';
+  const sec = (heading, inner) => layout === 'bold'
+    ? '<div style="padding:26px 14px 6px"><div style="font-size:30px;line-height:1;text-transform:uppercase;border-left:8px solid ' + pr + ';padding-left:10px;margin-bottom:14px">' + heading + '</div>' + inner + '</div>'
+    : layout === 'minimal'
+    ? '<div style="padding:44px 28px 0"><div style="font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:#888;margin-bottom:18px">' + heading + '</div>' + inner + '</div>'
+    : '<div style="margin:14px;padding:16px;background:#fffaf0;border:1px solid ' + T.line + '"><div style="font-size:20px;font-style:italic;text-align:center;border-bottom:1px solid ' + T.line + ';padding-bottom:8px;margin-bottom:10px">' + heading + '</div>' + inner + '</div>';
+
+  let top, ben, how;
+  if (layout === 'bold') {
+    top = '<div style="background:' + pr + ';color:' + pt + ';padding:8px;text-align:center;font-size:13px;text-transform:uppercase;letter-spacing:.2em">' + store + '</div>' + mainImg +
+      '<div style="margin:-28px 12px 0;position:relative;background:#fff;color:#0b0b0b;padding:16px;font-size:32px;line-height:1.05;text-transform:uppercase">' + head + '</div>' +
+      '<div style="padding:14px"><div style="font-size:44px">' + esc(price) + '</div>' + ratingLine + '<div style="' + body + 'margin:8px 0 14px">' + sub + '</div>' + button + thumbs + '</div>';
+    ben = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + each(benefits, (x, i) => '<div style="padding:12px;background:' + (i % 3 === 0 ? pr + ';color:' + pt : '#1c1c1c') + '"><div style="font-size:17px;line-height:1.15;text-transform:uppercase">' + esc(x.title) + '</div><div style="' + body + 'font-size:13px;margin-top:6px">' + esc(x.text) + '</div></div>') + '</div>';
+    how = '<div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:8px">' + each(steps, (x, i) => '<div style="flex:none;width:200px;background:#fff;color:#0b0b0b;padding:14px"><div style="font-size:52px;line-height:1">' + (i + 1) + '</div><div style="font-size:16px;text-transform:uppercase">' + esc(x.title) + '</div><div style="' + body + 'font-size:13px">' + esc(x.text) + '</div></div>') + '</div>';
+  } else if (layout === 'minimal') {
+    top = '<div style="padding:18px 28px;font-size:13px;letter-spacing:.3em;text-transform:uppercase">' + store + '</div><div style="padding:0 40px">' + mainImg + thumbs + '</div>' +
+      '<div style="padding:30px 28px 0;text-align:center"><div style="font-size:22px;font-weight:300;line-height:1.35">' + head + '</div><div style="margin:10px 0;font-size:15px">' + esc(price) + '</div>' + ratingLine +
+      '<div style="' + body + 'color:#666;margin:10px 0 18px">' + sub + '</div>' + button + '</div>';
+    ben = each(benefits, (x) => '<div style="text-align:center;margin-bottom:22px"><div style="font-size:16px">' + esc(x.title) + '</div><div style="' + body + 'color:#777">' + esc(x.text) + '</div></div>');
+    how = each(steps, (x, i) => '<div style="display:flex;gap:18px;border-top:1px solid ' + T.line + ';padding:14px 0"><div style="color:#aaa">' + (i + 1) + '</div><div><div>' + esc(x.title) + '</div><div style="' + body + 'color:#777">' + esc(x.text) + '</div></div></div>');
+  } else {
+    top = '<div style="text-align:center;padding:16px;border-bottom:4px double ' + T.line + '"><div style="font-size:28px;letter-spacing:.08em">' + store + '</div></div>' +
+      '<div style="padding:16px;text-align:center"><div style="font-size:24px;line-height:1.3;margin-bottom:12px">' + head + '</div>' +
+      '<div style="display:grid;grid-template-columns:1.2fr 1fr;gap:12px;align-items:center;text-align:left"><div style="min-width:0;border:1px solid ' + T.line + ';padding:6px;background:#fff">' + mainImg + '</div><div style="min-width:0"><div style="font-size:26px;font-weight:700">' + esc(price) + '</div>' + ratingLine + '</div></div>' + thumbs +
+      '<div style="font-style:italic;line-height:1.6;margin:14px 0">' + sub + '</div>' + button + '</div>';
+    ben = '<ol style="margin:0;padding-left:22px">' + each(benefits, (x) => '<li style="margin-bottom:10px"><b>' + esc(x.title) + '.</b> <span style="' + body + '">' + esc(x.text) + '</span></li>') + '</ol>';
+    how = each(steps, (x, i) => '<div style="text-align:center;padding:8px 0"><div style="font-style:italic;color:#8a6d3b">Step ' + (i + 1) + '</div><b>' + esc(x.title) + '</b><div style="' + body + '">' + esc(x.text) + '</div></div>');
+  }
+  const row = (l, r) => '<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid ' + T.line + ';' + body + '"><span>' + l + '</span><span style="text-align:right">' + r + '</span></div>';
+  const revs = rev && rev.reviews && rev.reviews.length
+    ? each(rev.reviews, (x) => '<div style="padding:12px 0;border-bottom:1px solid ' + T.line + ';' + body + '">' + starStr(x.stars) + '<div>' + esc(x.text) + '</div><div style="font-size:12px;opacity:.6">' + [x.buyer, x.country, x.date].filter(Boolean).map((v) => esc(v)).join(' &middot; ') + '</div></div>')
+    : '<div style="' + body + 'opacity:.7">' + (rev && rev.total > 0 ? 'This product has ratings on AliExpress but no written comments yet.' : 'Not enough reviews yet.') + '</div>';
   const html = top +
-    (benefits.length ? sec('Why you will like it', head, benefits.map(card).join(''), true) : '') +
-    (steps.length ? sec('Getting started', 'How to start', steps.map((x, i) => '<div style="border-bottom:1px solid ' + tx + '22;padding:10px 0;text-align:left"><div style="font-weight:700"><span style="display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:6px;background:' + pr + ';color:' + pt + ';font-size:12px;margin-right:8px">0' + (i + 1) + '</span>' + esc(x.title) + '</div><div style="font-size:13px;opacity:.85;margin:6px 0 0 34px;line-height:1.45">' + esc(x.text) + '</div></div>').join(''), false) : '') +
-    (specs.length ? sec('Specifications', 'The details', specs.map((x) => '<div style="' + row + '"><span style="opacity:.7">' + esc(x.label) + '</span><span style="text-align:right">' + esc(x.value) + '</span></div>').join(''), true) : '') +
-    (cmp.length ? sec('Comparison', 'Why this one', '<div style="' + row + 'font-weight:700"><span>Feature</span><span>This product / Basic ones</span></div>' + cmp.map((x) => '<div style="' + row + '"><span>' + esc(x.feature) + '</span><span style="white-space:nowrap">&#10003; / ' + (x.others ? '&#10003;' : '&#8212;') + '</span></div>').join(''), false) : '') +
-    sec('Reviews', 'What buyers say', (rev && rev.reviews && rev.reviews.length
-      ? rev.reviews.map((x) => '<div style="border:' + L.border + ';border-radius:' + L.rad + 'px;padding:12px;margin-bottom:10px;text-align:left"><div>' + starStr(x.stars) + '</div>' +
-        '<div style="font-size:14px;line-height:1.5;margin:6px 0">' + esc(x.text) + '</div>' +
-        '<div style="font-size:12px;opacity:.7">' + esc(x.buyer) + (x.country ? ' &middot; ' + esc(x.country) : '') + (x.date ? ' &middot; ' + esc(x.date) : '') + '</div></div>').join('')
-      : '<div style="border:1.5px dashed ' + tx + '55;border-radius:' + L.rad + 'px;padding:18px;font-size:13px;opacity:.8">' + (rev && rev.total > 0 ? 'This product has ' + rev.total + ' rating' + (rev.total === 1 ? '' : 's') + ' on AliExpress but no written comments yet.' : 'Not enough reviews yet.') + '</div>'), true) +
-    (faq.length ? sec('FAQ', 'Frequently asked questions', faq.map((x) => '<details style="border-bottom:1px solid ' + tx + '22;padding:10px 0;text-align:left"><summary style="cursor:pointer;font-weight:600">' + esc(x.q) + '</summary><div style="font-size:13px;opacity:.85;margin-top:6px;line-height:1.45">' + esc(x.a) + '</div></details>').join(''), false) : '') +
-    '<div style="background:' + pr + ';color:' + pt + ';padding:24px 16px;text-align:center"><div style="font-size:20px;font-weight:700">' + esc(pg.closingTitle || '') + '</div><div style="font-size:13px;margin:6px 0 14px;opacity:.9">' + esc(pg.closingText || '') + '</div>' +
-    '<span style="display:inline-block;background:' + pt + ';color:' + pr + ';padding:11px 22px;border-radius:8px;font-weight:700">' + btn + '</span></div>' +
-    '<div style="padding:22px 16px;display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px;text-align:left">' +
-    [['Shop', ['All products', 'Gift cards']], ['Support', ['Contact us', 'Shipping', 'Returns', 'FAQ']], ['Company', ['About us', 'Our story']], ['Legal', ['Privacy policy', 'Terms of service']]].map((c) => '<div><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-bottom:6px">' + c[0] + '</div>' + c[1].map((t) => '<div style="padding:3px 0;opacity:.9">' + t + '</div>').join('') + '</div>').join('') + '</div>' +
-    '<div style="padding:0 16px 8px;display:flex;gap:6px;flex-wrap:wrap">' + ['Visa', 'Mastercard', 'PayPal'].map((t) => '<span style="border:1px solid ' + tx + '44;border-radius:6px;padding:4px 8px;font-size:11px">' + t + '</span>').join('') + '</div>' +
-    '<div style="padding:0 16px 14px;font-size:11px;opacity:.6">Payment icons are examples. Shopify shows the ones you turn on.</div>' + foot;
-  return wrap(html);
+    (benefits.length ? sec('Why you will like it', ben) : '') +
+    (steps.length ? sec('How to start', how) : '') +
+    (specs.length ? sec('The details', each(specs, (x) => row(esc(x.label), esc(x.value)))) : '') +
+    (cmp.length ? sec('Why this one', row('<b>Feature</b>', '<b>This / Basic</b>') + each(cmp, (x) => row(esc(x.feature), '&#10003; / ' + (x.others ? '&#10003;' : '&#8212;')))) : '') +
+    sec('What buyers say', revs) +
+    (faq.length ? sec('Questions', each(faq, (x) => '<details style="border-bottom:1px solid ' + T.line + ';padding:10px 0"><summary style="cursor:pointer">' + esc(x.q) + '</summary><div style="' + body + '">' + esc(x.a) + '</div></details>')) : '') +
+    '<div style="padding:40px 20px 24px;text-align:center"><div style="font-size:24px">' + esc(pg.closingTitle || '') + '</div><div style="' + body + 'margin:8px 0 16px">' + esc(pg.closingText || '') + '</div>' + button + '</div>' +
+    '<div style="padding:14px;text-align:center;border-top:1px solid ' + T.line + ';' + body + 'font-size:12px">Contact us &middot; Shipping &middot; Returns &middot; Privacy policy &middot; Terms</div>' + foot;
+  return '<div style="background:' + T.bg + ';color:' + T.tx + ';font-family:' + T.ff + ';border-radius:14px;overflow:hidden;margin-bottom:12px">' + html + '</div>';
 }
 function shopFrame(rows, j) {
   const labs = [['custom', 'Gemini design'], ['store', 'Store'], ['classic', 'Classic page'], ['bold', 'Bold page'], ['minimal', 'Minimal page']];
