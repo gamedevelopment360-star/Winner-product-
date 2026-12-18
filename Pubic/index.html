@@ -875,12 +875,16 @@ function shopPreview(rows, j, layout, rev) {
   const ac = pal[3], acText = '#ffffff';
   const pic = mainImg.replace('border-radius:12px', 'border-radius:' + rad + 'px');
   const each = (list, fn) => list.map(fn).join('');
-  const button = layout === 'bold'
+  const button0 = layout === 'bold'
     ? '<div style="background:' + ac + ';color:' + pt + ';padding:18px;text-align:center;font-size:20px;text-transform:uppercase">' + btn + ' &rarr;</div>'
     : layout === 'minimal'
     ? '<div style="text-align:center"><span style="display:inline-block;background:' + ac + ';color:#fff;padding:11px 34px;border-radius:999px;font-size:13px">' + btn + '</span></div>'
     : '<div style="border:3px double ' + T.tx + ';padding:12px;text-align:center;font-weight:700;letter-spacing:.12em;text-transform:uppercase">' + btn + '</div>';
-  const sec = (heading, inner) => layout === 'bold'
+  const bst = (v + 1) % 3;
+  const button = bst === 0 ? button0
+    : bst === 1 ? '<div style="border:2px solid ' + ac + ';color:' + ac + ';padding:13px;text-align:center;font-weight:700;border-radius:' + rad + 'px">' + btn + '</div>'
+    : '<div style="background:' + ac + ';color:#fff;padding:15px;text-align:center;font-weight:700;border-radius:999px;box-shadow:0 4px 12px ' + ac + '66">' + btn + ' &rarr;</div>';
+  const sec0 = (heading, inner) => layout === 'bold'
     ? '<div style="padding:26px 14px 6px"><div style="font-size:30px;line-height:1;text-transform:uppercase;border-left:8px solid ' + ac + ';padding-left:10px;margin-bottom:14px">' + heading + '</div>' + inner + '</div>'
     : layout === 'minimal'
     ? '<div style="padding:44px 28px 0"><div style="font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:#888;margin-bottom:18px">' + heading + '</div>' + inner + '</div>'
@@ -907,9 +911,36 @@ function shopPreview(rows, j, layout, rev) {
     ben = '<ol style="margin:0;padding-left:22px">' + each(benefits, (x) => '<li style="margin-bottom:10px"><b>' + esc(x.title) + '.</b> <span style="' + body + '">' + esc(x.text) + '</span></li>') + '</ol>';
     how = each(steps, (x, i) => '<div style="text-align:center;padding:8px 0"><div style="font-style:italic;color:#8a6d3b">Step ' + (i + 1) + '</div><b>' + esc(x.title) + '</b><div style="' + body + '">' + esc(x.text) + '</div></div>');
   }
-  const row = (l, r) => '<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid ' + T.line + ';' + body + '"><span>' + l + '</span><span style="text-align:right">' + r + '</span></div>';
+  // structure changes too: top block, section frames, benefit and step shapes
+  const u = v % 3, w = (2 * v + 1) % 3, bv = (v + Math.floor(v / 3)) % 3;
+  if (u === 1) {
+    top = '<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:' + ac + ';color:' + acText + '"><b>' + store + '</b><span style="font-size:12px">' + btn + '</span></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px;align-items:start"><div style="min-width:0">' + pic + '</div><div style="min-width:0"><div style="font-size:20px;line-height:1.2;font-weight:700">' + head + '</div><div style="font-size:26px;margin:8px 0">' + esc(price) + '</div>' + ratingLine + '</div></div>' +
+      '<div style="padding:0 16px 16px"><div style="' + body + 'margin-bottom:12px">' + sub + '</div>' + button + thumbs + '</div>';
+  } else if (u === 2) {
+    top = '<div style="padding:22px 16px 10px;text-align:left"><div style="font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:' + ac + '">' + store + '</div><div style="font-size:34px;line-height:1.1;font-weight:800;margin:10px 0">' + head + '</div>' +
+      '<div style="' + body + 'margin-bottom:12px">' + sub + '</div><span style="display:inline-block;background:' + ac + ';color:#fff;padding:8px 16px;border-radius:999px;font-size:22px">' + esc(price) + '</span> ' + ratingLine + '</div>' +
+      '<div style="padding:8px 16px 16px">' + button + '<div style="margin-top:12px">' + pic + '</div>' + thumbs + '</div>';
+  }
+  const sec = w === 0 ? sec0 : w === 1
+    ? (heading, inner) => '<div style="margin:14px;padding:16px;border-radius:' + rad + 'px;background:' + ac + '14;border:1px solid ' + ac + '55"><div style="display:inline-block;background:' + ac + ';color:#fff;padding:4px 12px;border-radius:999px;font-size:13px;margin-bottom:12px">' + heading + '</div>' + inner + '</div>'
+    : (heading, inner) => '<div style="padding:22px 16px 0"><div style="font-size:26px;font-weight:800;margin-bottom:4px">' + heading + '</div><div style="width:56px;height:5px;background:' + ac + ';margin-bottom:14px"></div>' + inner + '</div>';
+  if (bv === 1) {
+    ben = each(benefits, (x) => '<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid ' + T.line + '"><div style="flex:none;width:30px;height:30px;border-radius:50%;background:' + ac + ';color:#fff;text-align:center;line-height:30px">&#10003;</div><div><b>' + esc(x.title) + '</b><div style="' + body + '">' + esc(x.text) + '</div></div></div>');
+    how = each(steps, (x) => '<div style="border-left:3px solid ' + ac + ';padding:0 0 16px 14px;margin-left:6px"><b>' + esc(x.title) + '</b><div style="' + body + '">' + esc(x.text) + '</div></div>');
+  } else if (bv === 2) {
+    ben = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + each(benefits, (x) => '<div style="border:2px solid ' + ac + ';border-radius:' + rad + 'px;padding:12px"><b>' + esc(x.title) + '</b><div style="' + body + 'font-size:13px">' + esc(x.text) + '</div></div>') + '</div>';
+    how = each(steps, (x, i) => '<div style="display:flex;gap:12px;align-items:center;padding:8px 0"><div style="font-size:40px;font-weight:800;color:' + ac + ';width:44px;flex:none">' + (i + 1) + '</div><div><b>' + esc(x.title) + '</b><div style="' + body + '">' + esc(x.text) + '</div></div></div>');
+  }
+  const rw = (2 * v + 2) % 3;
+  const row0 = (l, r) => '<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid ' + T.line + ';' + body + '"><span>' + l + '</span><span style="text-align:right">' + r + '</span></div>';
+  const row = rw === 0 ? row0
+    : rw === 1 ? (l, r) => '<div style="display:flex;justify-content:space-between;gap:12px;padding:10px;background:' + ac + '14;margin-bottom:4px;border-radius:' + rad + 'px;' + body + '"><b>' + l + '</b><span style="text-align:right">' + r + '</span></div>'
+    : (l, r) => '<div style="padding:8px 0;border-bottom:1px dashed ' + T.line + ';' + body + '"><div style="font-size:11px;letter-spacing:.15em;text-transform:uppercase;opacity:.6">' + l + '</div><div>' + r + '</div></div>';
+  const rvs = [['padding:12px 0;border-bottom:1px solid ' + T.line + ';'], ['padding:12px;margin-bottom:8px;border-radius:' + rad + 'px;background:' + ac + '14;'], ['padding:4px 0 4px 14px;margin-bottom:14px;border-left:5px solid ' + ac + ';font-style:italic;']][(v + 2) % 3][0];
+  const fqs = ['border-bottom:1px solid ' + T.line + ';padding:10px 0', 'border:1px solid ' + ac + '66;border-radius:' + rad + 'px;padding:10px 12px;margin-bottom:8px', 'background:' + ac + '14;border-left:4px solid ' + ac + ';padding:10px 12px;margin-bottom:8px'][(2 * v) % 3];
   const revs = rev && rev.reviews && rev.reviews.length
-    ? each(rev.reviews, (x) => '<div style="padding:12px 0;border-bottom:1px solid ' + T.line + ';' + body + '">' + starStr(x.stars) + '<div>' + esc(x.text) + '</div><div style="font-size:12px;opacity:.6">' + [x.buyer, x.country, x.date].filter(Boolean).map((v) => esc(v)).join(' &middot; ') + '</div></div>')
+    ? each(rev.reviews, (x) => '<div style="' + rvs + body + '">' + starStr(x.stars) + '<div>' + esc(x.text) + '</div><div style="font-size:12px;opacity:.6">' + [x.buyer, x.country, x.date].filter(Boolean).map((v) => esc(v)).join(' &middot; ') + '</div></div>')
     : '<div style="' + body + 'opacity:.7">' + (rev && rev.total > 0 ? 'This product has ratings on AliExpress but no written comments yet.' : 'Not enough reviews yet.') + '</div>';
   const parts = [
     benefits.length ? sec('Why you will like it', ben) : '',
@@ -917,12 +948,20 @@ function shopPreview(rows, j, layout, rev) {
     specs.length ? sec('The details', each(specs, (x) => row(esc(x.label), esc(x.value)))) : '',
     cmp.length ? sec('Why this one', row('<b>Feature</b>', '<b>This / Basic</b>') + each(cmp, (x) => row(esc(x.feature), '&#10003; / ' + (x.others ? '&#10003;' : '&#8212;')))) : '',
     sec('What buyers say', revs),
-    faq.length ? sec('Questions', each(faq, (x) => '<details style="border-bottom:1px solid ' + T.line + ';padding:10px 0"><summary style="cursor:pointer">' + esc(x.q) + '</summary><div style="' + body + '">' + esc(x.a) + '</div></details>')) : ''
+    faq.length ? sec('Questions', each(faq, (x) => '<details style="' + fqs + '"><summary style="cursor:pointer">' + esc(x.q) + '</summary><div style="' + body + '">' + esc(x.a) + '</div></details>')) : ''
   ].filter(Boolean);
   const k = v % parts.length;
+  const cl = (v + 1) % 3;
+  const ct = '<div style="font-size:24px;font-weight:700">' + esc(pg.closingTitle || '') + '</div><div style="' + body + 'margin:8px 0 16px">' + esc(pg.closingText || '') + '</div>';
+  const closing = cl === 0 ? '<div style="padding:40px 20px 24px;text-align:center">' + ct + button + '</div>'
+    : cl === 1 ? '<div style="margin:24px 14px;padding:20px;border:2px solid ' + ac + ';border-radius:' + rad + 'px">' + ct + button + '</div>'
+    : '<div style="margin-top:24px;padding:32px 20px;background:' + ac + ';color:#fff;text-align:center">' + ct + '<span style="display:inline-block;background:#fff;color:' + ac + ';padding:12px 28px;font-weight:700;border-radius:' + rad + 'px">' + btn + '</span></div>';
+  const ft = (2 * v + 1) % 3;
+  const footer = ft === 0 ? '<div style="padding:14px;text-align:center;border-top:1px solid ' + T.line + ';' + body + 'font-size:12px">Contact us &middot; Shipping &middot; Returns &middot; Privacy policy &middot; Terms</div>'
+    : ft === 1 ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:16px;border-top:3px solid ' + ac + ';' + body + 'font-size:12px"><span>Contact us</span><span>Shipping</span><span>Returns</span><span>Privacy policy</span></div>'
+    : '<div style="padding:16px;text-align:left;' + body + 'font-size:12px;opacity:.75"><b>' + store + '</b><br>Contact us &middot; Shipping &middot; Returns &middot; Terms</div>';
   const html = top + parts.slice(k).concat(parts.slice(0, k)).join('') +
-    '<div style="padding:40px 20px 24px;text-align:center"><div style="font-size:24px">' + esc(pg.closingTitle || '') + '</div><div style="' + body + 'margin:8px 0 16px">' + esc(pg.closingText || '') + '</div>' + button + '</div>' +
-    '<div style="padding:14px;text-align:center;border-top:1px solid ' + T.line + ';' + body + 'font-size:12px">Contact us &middot; Shipping &middot; Returns &middot; Privacy policy &middot; Terms</div>' + foot;
+    closing + footer + foot;
   return '<div style="background:' + T.bg + ';color:' + T.tx + ';font-family:' + T.ff + ';border-radius:14px;overflow:hidden;margin-bottom:12px">' + html + '</div>';
 }
 function shopFrame(rows, j) {
