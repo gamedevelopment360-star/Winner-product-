@@ -978,7 +978,7 @@ function shopFrame(rows, j) {
   } else body = '<div class="meta" style="margin-bottom:8px">The page layouts use the first product you ticked.</div><div id="shopPrev">' + shopPreview(rows, j, shopLayout, shopBuilt && shopBuilt.rev) + '</div>';
   return '<div class="meta" style="margin-bottom:6px">Your store design (preview). Tap a layout to switch.</div>' +
     '<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">' + chips + '</div>' + body +
-    '<div class="row" style="margin-top:10px"><button class="btn alt" id="shopNew" type="button">New AI design</button><button class="btn" id="shopDl" type="button">Download for Shopify</button></div>';
+    '<div class="row" style="margin-top:10px"><button class="btn alt" id="shopNew" type="button">New AI design</button><button class="btn" id="shopDl" type="button">Download</button></div>';
 }
 let shopCSeed = 0;
 async function shopGenCustom() {
@@ -1034,6 +1034,7 @@ $('#shopOut').addEventListener('click', (e) => {
     setTimeout(() => URL.revokeObjectURL(u), 60000);
     return;
   }
+  if (e.target && e.target.id === 'shopDl') { window.location.href = '/api/shopify-theme.zip'; return; }
   if (!e.target || e.target.id !== 'shopDl' || !shopBuilt) return;
   const used = new Set();
   const store = shopBuilt.ai.storeName || '';
