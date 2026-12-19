@@ -198,9 +198,17 @@ module.exports = function (app) {
   });
 
 
+  // Other apps may call the design route with the secret key in the x-design-key header
+  function hasDesignKey(req) {
+    const k = process.env.DESIGN_API_KEY || '';
+    const got = String((req.headers && req.headers['x-design-key']) || '');
+    if (k.length < 20 || got.length !== k.length) return false;
+    try { return require('crypto').timingSafeEqual(Buffer.from(got), Buffer.from(k)); } catch (e) { return false; }
+  }
+
   app.post('/api/store-design-html', express.json({ limit: '200kb' }), async (req, res) => {
     try {
-      if (!req.userEmail) return res.status(401).json({ error: 'Please sign in first.' });
+      if (!req.userEmail && !hasDesignKey(req)) return res.status(401).json({ error: 'Please sign in first.' });
       const b = req.body || {};
       const t = (v, n) => String(v == null ? '' : v).slice(0, n);
       const image = /^https:\/\/[^\s"'<>]+$/.test(String(b.image || '')) ? String(b.image).slice(0, 500) : '';
