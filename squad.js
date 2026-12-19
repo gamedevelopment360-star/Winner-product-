@@ -165,6 +165,12 @@ module.exports = function (app) {
     app.use(async (req, res, next) => {
       const p = req.path;
       if (!p.startsWith('/api/') || p.startsWith('/api/auth/') || p.startsWith('/api/billing/') || p === '/api/version') return next();
+      // Another of my apps may ask for a store design with the secret DESIGN_API_KEY (checked again in storebuilder.js)
+      if (p === '/api/store-design-html') {
+        const k = process.env.DESIGN_API_KEY || '';
+        const got = String(req.headers['x-design-key'] || '');
+        if (k.length >= 20 && got.length === k.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(k))) return next();
+      }
       if (!req.userEmail) return res.status(401).json({ error: 'Please sign in with Google.' });
       const st = await status(req.userEmail);
       if (st.subscribed) return next();
