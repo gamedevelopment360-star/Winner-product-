@@ -166,7 +166,7 @@ module.exports = function (app) {
       const p = req.path;
       if (!p.startsWith('/api/') || p.startsWith('/api/auth/') || p.startsWith('/api/billing/') || p === '/api/version') return next();
       // Another of my apps may ask for a store design with the secret DESIGN_API_KEY (checked again in storebuilder.js)
-      if (p === '/api/store-design-html' || p === '/api/research/winners' || p === '/api/research' || p === '/api/research/ali-item') { // the Builder server may ask for winners and keyword search with the same secret key
+      if (p === '/api/store-design-html' || p === '/api/research' || p === '/api/research/winners' || p === '/api/research/trending' || p === '/api/research/problem' || p === '/api/research/winning' || p === '/api/research/youtube-viral' || p === '/api/research/identify' || p === '/api/research/video-comments' || /^\/api\/research\/winners\/[a-z]+$/.test(p)) { // the Builder server may ask for winners and keyword search with the same secret key
         const k = process.env.DESIGN_API_KEY || '';
         const got = String(req.headers['x-design-key'] || '');
         if (k.length >= 20 && got.length === k.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(k))) return next();
