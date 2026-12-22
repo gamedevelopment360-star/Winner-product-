@@ -576,6 +576,55 @@ module.exports = function (app) {
     return results;
   }
 
+  // Reads ONE AliExpress product by its item number (used by the Store Builder).
+  // Uses the AliExpress DataHub "item_detail" call. The RapidAPI key stays here.
+  app.get('/api/research/ali-item', async (req, res) => {
+    const id = String(req.query.id || '').replace(/\D/g, '');
+    if (id.length < 8) return res.status(400).json({ error: 'That is not a valid AliExpress item number.' });
+    const apiKey = process.env.RAPIDAPI_KEY;
+    if (!apiKey) return res.status(500).json({ error: 'RAPIDAPI_KEY is not set on Winner Finder.' });
+    try {
+      const r = await fetch(`https://aliexpress-datahub.p.rapidapi.com/item_detail?itemId=${id}`, {
+        headers: { 'x-rapidapi-key': apiKey, 'x-rapidapi-host': 'aliexpress-datahub.p.rapidapi.com' },
+        signal: AbortSignal.timeout(30000),
+      });
+      let j = null;
+      try { j = await r.json(); } catch (e) { j = null; }
+      if (!r.ok || !j) return res.status(502).json({ error: 'AliExpress data did not answer (code ' + r.status + ').' });
+      const it = j.result && j.result.item;
+      if (!it || !it.title) return res.status(404).json({ error: 'AliExpress did not return that product.' });
+      const fixUrl = (u) => (typeof u === 'string' ? (u.startsWith('//') ? 'https:' + u : u) : null);
+      const images = (Array.isArray(it.images) ? it.images : []).map(fixUrl).filter(Boolean).slice(0, 8);
+      // Price: lowest real sale price among the options. If none, say nothing (never guess).
+      const nums = [];
+      const sku = it.sku || {};
+      (Array.isArray(sku.base) ? sku.base : []).forEach((b) => {
+        const v = Number(b.promotionPrice != null ? b.promotionPrice : b.price);
+        if (isFinite(v) && v > 0) nums.push(v);
+      });
+      if (!nums.length && sku.def) {
+        const m = String(sku.def.promotionPrice || sku.def.price || '').match(/[0-9]+(?:\.[0-9]+)?/);
+        if (m) nums.push(parseFloat(m[0]));
+      }
+      const price = nums.length ? Math.min.apply(null, nums) : null;
+      res.json({
+        ok: true,
+        item: {
+          itemId: String(it.itemId || id),
+          title: String(it.title),
+          image: images[0] || null,
+          images,
+          price,
+          url: fixUrl(it.itemUrl),
+          source: 'aliexpress',
+        },
+      });
+    } catch (e) {
+      console.error('ali-item failed:', e.message || e);
+      res.status(502).json({ error: 'Could not read that AliExpress product. Try again.' });
+    }
+  });
+
   app.get('/api/research/winners', requireCjKey, async (req, res) => {
     const hit = winnersCache.get(req.cjKey);
     if (hit && Date.now() - hit.at < 6 * 3600 * 1000) return res.json({ results: hit.results });
