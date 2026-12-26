@@ -92,7 +92,9 @@
       '.wp-at{color:var(--mute);font-weight:500;font-size:12px}',
       '.wp-more{width:100%;min-height:44px;margin-top:10px}',
       '.wp-more:disabled{opacity:.7;cursor:progress}',
-      '@media(prefers-reduced-motion:reduce){.wp-spin{animation-duration:2.5s}}'
+      '@media(prefers-reduced-motion:reduce){.wp-spin{animation-duration:2.5s}}',
+      ':root{--panel-2:#1d212b;--line-2:#343b49;--radius:14px;--shadow:0 8px 24px rgba(0,0,0,.28);--ring:0 0 0 3px rgba(46,204,113,.35);--ease:cubic-bezier(.2,.7,.2,1)}',
+      '.item>div>.btn.wa,.item>div>.wa-out,.vact>.wab,.vact>.all-out{display:none!important}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   })();
@@ -634,7 +636,7 @@
 
   // Product cards are drawn again every time a list loads, so look for new ones.
   function scan() {
-    var cards = document.querySelectorAll('.card.item');
+    var cards = document.querySelectorAll('.card.item, #out .item');
     for (var i = 0; i < cards.length; i++) {
       var c = cards[i];
       if (c.dataset.wpDone) continue;
