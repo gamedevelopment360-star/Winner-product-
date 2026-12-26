@@ -405,7 +405,7 @@
 
   // A video can name 20+ products. Each analysis uses YouTube and Gemini quota, so the first AUTO products
   // are analysed right away and the rest only when the seller taps them (or taps "Analyse next 5").
-  var AUTO = 5, MAX = 40;
+  var AUTO = 2, MAX = 40;
 
   function analyseVideo(card, out, finish, onBest) {
     out.textContent = '';
